@@ -14,6 +14,42 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.140.0, nx-gs-adapter-core 0.58.0: grouped app settings, `app.session.*` and `app.character.*` keys, `ChangeCharacterClassCommand`
+
+- **Breaking (source, binary, wire and file).** The keys of the [app settings file](/adapter/configuration/#app-settings-file)
+  follow `app.<domain>.<feature>.<field>`, and `AppRules` and the published settings snapshot follow the same groups.
+  Rename the keys in `l2nx-app.properties`:
+
+  | Old key                                                                                                                                             | New key                                          |
+  | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+  | `app.session.recent-logout-minutes`                                                                                                                 | `app.session.recently-left-game-minutes`         |
+  | `app.fishing.*` (`enabled`, `start-cooldown-minutes`, `min-duration-minutes`, `max-duration-minutes`, `float-distance`, `spot-order`, `spot-pool`) | `app.session.fishing.*`                          |
+  | `app.private-store.*` (`enabled`, `start-cooldown-minutes`)                                                                                         | `app.session.private-store.*`                    |
+  | `app.phantom.title.*` (`text`, `color`)                                                                                                             | `app.session.phantom.title.*`                    |
+  | `app.restore.*` (`batch-size`, `batch-pause-millis`)                                                                                                | `app.session.restore.*`                          |
+  | `app.history.retention-days`                                                                                                                        | `app.session.history.retention-days`             |
+  | `app.shutdown.result-millis-per-session`                                                                                                            | `app.session.shutdown.result-millis-per-session` |
+  | `app.revive.*` (`enabled`, `town.mode`, `town.spot-pool`)                                                                                           | `app.character.revive.*`                         |
+
+  `app.session.restart-window-minutes`, `app.session.return-threshold-minutes` and `app.chat.*` keep their names. The
+  new key `app.character.class-change.enabled` (default `false`) switches on `ChangeCharacterClassCommand`.
+- **A file with an old key is rejected whole**, and then every app feature stays off. Ship the renamed file together
+  with the upgrade: the core and the file change in the same restart.
+- **Revive is off by default now.** `app.character.revive.enabled` defaults to `false` (it was `true`). A server that
+  offers revive sets `app.character.revive.enabled=true` explicitly.
+- **`AppRules` is grouped.** Read `appSession()` (`recentlyLeftGameMinutes()`, `restartWindowMinutes()`,
+  `returnThresholdMinutes()` and the groups `phantom()`, `fishing()`, `privateStore()`, `restore()`, `shutdown()`,
+  `history()`), `character()` (`revive()`, `classChange()`) and `chat()` instead of the flat getters with a feature
+  prefix: `fishingMinDurationMinutes()` becomes `appSession().fishing().minDurationMinutes()`, `reviveEnabled()`
+  becomes `character().revive().enabled()`, `chatEnabled()` becomes `chat().enabled()`. `sessionTypeEnabled(...)`,
+  `SESSION_TYPES` and `needsSpotPool` are removed: check the `enabled()` of the group of the session type you start
+  (for example `appSession().fishing().enabled()`). `AppSessionTypeSettings` is removed from the settings snapshot.
+- **Wire consumers.** The `APP` settings snapshot is grouped: `appSession` (with the `fishing` and `privateStore`
+  groups and the shared values), `character` (`revive`, `classChange`) and `chat`; the flat fields at the root and the
+  `sessionTypes` list are gone. A consumer that reads the old shape has to switch in the same release.
+- New: `ChangeCharacterClassCommand`, `ChangeCharacterClassResult`, `ClassChangeRefusalReason`. A host that does not
+  register a handler replies as for any unknown command.
+
 ## nx-gs-adapter-api 0.139.0, gd-sync 0.18.0: `ItemSkillType`, `SoulCrystal`, reduced consumption stats
 
 - **Breaking (source, binary and wire).** `ItemOptionTrigger` is removed. The skills of an item template and of an

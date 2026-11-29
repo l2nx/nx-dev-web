@@ -77,7 +77,10 @@ name, so they never take the name of a platform command, present or future.
 `OfflineSessionHost` carries only the world side of an app session (place, restore and remove the character). The
 rules come from the [app settings file](/adapter/configuration/#app-settings-file) through `NxAppRules`, whose
 `current()` returns an immutable `AppRules` snapshot; `ConnectContext.appRules()` and `CommandContext.appRules()` give
-the same instance. `NxAppSessions` gives the host three reads for its start rules: the open sessions of a master
+the same instance. `AppRules` is grouped like the keys: `appSession()` (shared session rules and the groups
+`fishing()`, `privateStore()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()` (`revive()`,
+`classChange()`) and `chat()`; a host checks the group of what it runs, for example
+`appSession().fishing().enabled()`. `NxAppSessions` gives the host three reads for its start rules: the open sessions of a master
 account (`findOpenByMasterAccount`, in memory) for the one-session-per-account check, the latest started session of a
 master account (`findLastStartedByMasterAccount`, a database read) for the fishing start cooldown, and the latest
 started session of a character (`findLastStartedByCharacter`, a database read) for the private-store start cooldown
@@ -114,8 +117,19 @@ village"), with the client still connected or already closed; with `disconnectCl
 the character stays out of the game at the restart point. The host registers a handler like for any other command and
 replies with `ReviveCharacterResult` (the restart point, where the character stands, whether a client was closed) or a
 refusal whose reason is a `ReviveRefusalReason`. A retry with the same `idempotencyKey` answers the recorded result.
-The settings come from `AppRules`: `reviveEnabled()`, `reviveTownMode()` (`ReviveTownMode.NATIVE` or `SPOT_POOL`) and
-`reviveTownSpotPools()`; see [configuration](/adapter/configuration/#app-settings-file) for the `app.revive.*` keys.
+The settings come from `AppRules.character().revive()`: `enabled()`, `townMode()` (`ReviveTownMode.NATIVE` or
+`SPOT_POOL`) and `townSpotPools()`; see [configuration](/adapter/configuration/#app-settings-file) for the
+`app.character.revive.*` keys.
+
+## Changing the active class
+
+`ChangeCharacterClassCommand` asks the host to switch the active class of a character out of the game to another class
+it owns (its base class or a subclass), named by its `CharacterClass` token in `clazz`. The host loads the character
+without placing it in the world, runs its engine's own class switch, stores the character and replies with
+`ChangeCharacterClassResult` (`previousClass`, `clazz`, the new class's `level`) or a refusal whose reason is a
+`ClassChangeRefusalReason`; a character in the game or in an app session is refused with `CHARACTER_ONLINE`. A retry
+with the same `idempotencyKey` answers the recorded result. The setting is
+`AppRules.character().classChange().enabled()` (key `app.character.class-change.enabled`, off by default).
 
 ## Chat with the app
 
@@ -124,10 +138,10 @@ has but the enum does not name travels as `ChatChannel.unknownToken(rawType)`, `
 (the map key is `key()`) and `ChatAudience`. A refusal of `SendChatMessageCommand` writes a
 `SendChatMessageRefusalReason` name under `SendChatMessageRefusal.REASON`.
 
-`AppRules.chatEnabled()` switches the chat with the app as a whole: off, the host publishes no game chat and refuses
+`AppRules.chat().enabled()` switches the chat with the app as a whole: off, the host publishes no game chat and refuses
 every `SendChatMessageCommand` from a character with `CHAT_DISABLED`; a command without `senderCharacterId`
-(an announcement, a line under a staff name) still goes out. `chatOnlineSendChannels()` and
-`chatOfflineSendChannels()` (sets of `ChatChannel`, each `sendableFromApp()`, the offline one also
+(an announcement, a line under a staff name) still goes out. `chat().onlineSendChannels()` and
+`chat().offlineSendChannels()` (sets of `ChatChannel`, each `sendableFromApp()`, the offline one also
 `sendableOffline()`) list where the app may send while the character is in game and out of it; the host picks the
 list by the character's state when the command runs and refuses a channel outside it with `CHANNEL_DISABLED`.
 `SendChatMessageCommand.offlineDelivery = false` asks the host to refuse a `WHISPER` to an addressee out of game with

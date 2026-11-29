@@ -14,6 +14,42 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.140.0, nx-gs-adapter-core 0.58.0: сгруппированные настройки приложения, ключи `app.session.*` и `app.character.*`, `ChangeCharacterClassCommand`
+
+- **Несовместимо (исходники, бинарно, на проводе и в файле).** Ключи [файла настроек приложения](/adapter/configuration/#app-settings-file)
+  строятся как `app.<domain>.<feature>.<field>`, а `AppRules` и публикуемый снимок настроек следуют тем же группам.
+  Переименуйте ключи в `l2nx-app.properties`:
+
+  | Старый ключ                                                                                                                                         | Новый ключ                                       |
+  | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+  | `app.session.recent-logout-minutes`                                                                                                                 | `app.session.recently-left-game-minutes`         |
+  | `app.fishing.*` (`enabled`, `start-cooldown-minutes`, `min-duration-minutes`, `max-duration-minutes`, `float-distance`, `spot-order`, `spot-pool`) | `app.session.fishing.*`                          |
+  | `app.private-store.*` (`enabled`, `start-cooldown-minutes`)                                                                                         | `app.session.private-store.*`                    |
+  | `app.phantom.title.*` (`text`, `color`)                                                                                                             | `app.session.phantom.title.*`                    |
+  | `app.restore.*` (`batch-size`, `batch-pause-millis`)                                                                                                | `app.session.restore.*`                          |
+  | `app.history.retention-days`                                                                                                                        | `app.session.history.retention-days`             |
+  | `app.shutdown.result-millis-per-session`                                                                                                            | `app.session.shutdown.result-millis-per-session` |
+  | `app.revive.*` (`enabled`, `town.mode`, `town.spot-pool`)                                                                                           | `app.character.revive.*`                         |
+
+  `app.session.restart-window-minutes`, `app.session.return-threshold-minutes` и `app.chat.*` названий не меняют. Новый
+  ключ `app.character.class-change.enabled` (по умолчанию `false`) включает `ChangeCharacterClassCommand`.
+- **Файл со старым ключом отклоняется целиком**, и тогда все функции приложения остаются выключенными. Поставьте
+  переименованный файл вместе с обновлением: ядро и файл меняются в одном рестарте.
+- **Возрождение теперь выключено по умолчанию.** `app.character.revive.enabled` по умолчанию `false` (было `true`).
+  Сервер, который предлагает возрождение, задаёт `app.character.revive.enabled=true` явно.
+- **`AppRules` сгруппирован.** Читайте `appSession()` (`recentlyLeftGameMinutes()`, `restartWindowMinutes()`,
+  `returnThresholdMinutes()` и группы `phantom()`, `fishing()`, `privateStore()`, `restore()`, `shutdown()`,
+  `history()`), `character()` (`revive()`, `classChange()`) и `chat()` вместо плоских геттеров с префиксом функции:
+  `fishingMinDurationMinutes()` становится `appSession().fishing().minDurationMinutes()`, `reviveEnabled()` —
+  `character().revive().enabled()`, `chatEnabled()` — `chat().enabled()`. `sessionTypeEnabled(...)`, `SESSION_TYPES` и
+  `needsSpotPool` удалены: проверяйте `enabled()` группы того типа сессии, который запускаете (например,
+  `appSession().fishing().enabled()`). `AppSessionTypeSettings` удалён из снимка настроек.
+- **Потребители с провода.** Снимок настроек `APP` сгруппирован: `appSession` (с группами `fishing`, `privateStore` и
+  общими значениями), `character` (`revive`, `classChange`) и `chat`; плоских полей в корне и списка `sessionTypes`
+  больше нет. Потребитель, читающий старую форму, переключается в том же релизе.
+- Новое: `ChangeCharacterClassCommand`, `ChangeCharacterClassResult`, `ClassChangeRefusalReason`. Хост без
+  зарегистрированного обработчика отвечает, как на любую неизвестную команду.
+
 ## nx-gs-adapter-api 0.139.0, gd-sync 0.18.0: `ItemSkillType`, `SoulCrystal`, статы экономии зарядов и MP
 
 - **Несовместимо (исходники, бинарно и на проводе).** `ItemOptionTrigger` удалён. Скиллы шаблона предмета и опции

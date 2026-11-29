@@ -78,7 +78,10 @@ stone с группами, которые он принимает, и вероя
 `OfflineSessionHost` несёт только игровую сторону сессии приложения (поставить, восстановить и убрать персонажа).
 Правила приходят из [файла настроек приложения](/ru/adapter/configuration/#файл-настроек-приложения) через
 `NxAppRules`: его `current()` возвращает неизменяемый снимок `AppRules`; `ConnectContext.appRules()` и
-`CommandContext.appRules()` дают тот же экземпляр. `NxAppSessions` даёт хосту три чтения для правил старта: открытые
+`CommandContext.appRules()` дают тот же экземпляр. `AppRules` сгруппирован как ключи: `appSession()` (общие правила
+сессий и группы `fishing()`, `privateStore()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()`
+(`revive()`, `classChange()`) и `chat()`; хост проверяет группу того, что запускает, например
+`appSession().fishing().enabled()`. `NxAppSessions` даёт хосту три чтения для правил старта: открытые
 сессии мастер-аккаунта (`findOpenByMasterAccount`, в памяти) для проверки «одна сессия на аккаунт», последнюю начатую
 сессию мастер-аккаунта (`findLastStartedByMasterAccount`, чтение из базы) для кулдауна старта рыбалки и последнюю
 начатую сессию персонажа (`findLastStartedByCharacter`, чтение из базы) только для кулдауна старта частного магазина.
@@ -115,8 +118,18 @@ email и IP запроса. Core проверяет его до вызова о�
 персонаж остаётся вне игры в точке возрождения. Хост регистрирует обработчик, как для любой другой команды, и отвечает
 `ReviveCharacterResult` (точка возрождения, где стоит персонаж, закрыт ли клиент) или отказом, причина которого —
 `ReviveRefusalReason`. Повтор с тем же `idempotencyKey` отвечает записанным результатом. Настройки приходят из
-`AppRules`: `reviveEnabled()`, `reviveTownMode()` (`ReviveTownMode.NATIVE` или `SPOT_POOL`) и `reviveTownSpotPools()`;
-ключи `app.revive.*` см. в [конфигурации](/ru/adapter/configuration/#файл-настроек-приложения).
+`AppRules.character().revive()`: `enabled()`, `townMode()` (`ReviveTownMode.NATIVE` или `SPOT_POOL`) и
+`townSpotPools()`; ключи `app.character.revive.*` см. в [конфигурации](/ru/adapter/configuration/#файл-настроек-приложения).
+
+## Смена активного класса
+
+`ChangeCharacterClassCommand` просит хост переключить активный класс персонажа вне игры на другой его класс (основной
+или сабкласс), названный токеном `CharacterClass` в `clazz`. Хост загружает персонажа, не ставя его в мир, выполняет
+собственную смену класса движка, сохраняет персонажа и отвечает `ChangeCharacterClassResult` (`previousClass`,
+`clazz`, `level` нового класса) или отказом, причина которого — `ClassChangeRefusalReason`; персонаж в игре или в
+сессии приложения получает отказ `CHARACTER_ONLINE`. Повтор с тем же `idempotencyKey` отвечает записанным
+результатом. Настройка — `AppRules.character().classChange().enabled()` (ключ `app.character.class-change.enabled`,
+по умолчанию выключен).
 
 ## Чат с приложением
 
@@ -125,9 +138,9 @@ email и IP запроса. Core проверяет его до вызова о�
 `ChatMetadataKey` (ключ в map — `key()`) и `ChatAudience`. Отказ `SendChatMessageCommand` пишет имя
 `SendChatMessageRefusalReason` под ключом `SendChatMessageRefusal.REASON`.
 
-`AppRules.chatEnabled()` включает чат с приложением целиком: выключенным хост не публикует игровой чат и отклоняет
+`AppRules.chat().enabled()` включает чат с приложением целиком: выключенным хост не публикует игровой чат и отклоняет
 любую `SendChatMessageCommand` от персонажа с `CHAT_DISABLED`; команда без `senderCharacterId` (объявление, строка от
-имени стаффа) уходит как раньше. `chatOnlineSendChannels()` и `chatOfflineSendChannels()` (множества `ChatChannel`,
+имени стаффа) уходит как раньше. `chat().onlineSendChannels()` и `chat().offlineSendChannels()` (множества `ChatChannel`,
 каждый с `sendableFromApp()`, в офлайн-списке ещё и с `sendableOffline()`) перечисляют, куда приложение может писать,
 пока персонаж в игре и вне её; хост выбирает список по состоянию персонажа в момент выполнения команды и отклоняет
 канал вне списка с `CHANNEL_DISABLED`. `SendChatMessageCommand.offlineDelivery = false` просит хост отклонить `WHISPER`
