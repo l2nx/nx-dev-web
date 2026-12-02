@@ -47,6 +47,10 @@ Until its data is loaded a provider returns `null` from `snapshot()`. An empty c
 `GearScoreRulesetProvider`) means the catalog is empty, and the platform deletes every row of that entity for the
 server.
 
+`ItemTemplateProvider` supplies two prices per item. `referencePrice` is the base price of the template.
+`npcSellPrice` is what an NPC merchant pays for one unit when a player sells it, with the server's sell price modifier
+already applied; it is `null` when merchants do not buy the item. The host fills both in its templates.
+
 The three fishing providers describe the gear the server accepts: every item it takes as a bait, a rod or a fishing
 shot, with the chance, fishing time and grade its fishing uses for that item. A server without fishing registers
 none.
