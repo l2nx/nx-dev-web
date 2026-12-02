@@ -79,7 +79,7 @@ stone с группами, которые он принимает, и вероя
 Правила приходят из [файла настроек приложения](/ru/adapter/configuration/#файл-настроек-приложения) через
 `NxAppRules`: его `current()` возвращает неизменяемый снимок `AppRules`; `ConnectContext.appRules()` и
 `CommandContext.appRules()` дают тот же экземпляр. `AppRules` сгруппирован как ключи: `appSession()` (общие правила
-сессий и группы `fishing()`, `privateStore()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()`
+сессий и группы `fishing()`, `trade()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()`
 (`revive()`, `classChange()`) и `chat()`; хост проверяет группу того, что запускает, например
 `appSession().fishing().enabled()`. `NxAppSessions` даёт хосту три чтения для правил старта: открытые
 сессии мастер-аккаунта (`findOpenByMasterAccount`, в памяти) для проверки «одна сессия на аккаунт», последнюю начатую
@@ -124,9 +124,9 @@ email и IP запроса. Core проверяет его до вызова о�
 ## Смена активного класса
 
 `ChangeCharacterClassCommand` просит хост переключить активный класс персонажа вне игры на другой его класс (основной
-или сабкласс), названный токеном `CharacterClass` в `clazz`. Хост загружает персонажа, не ставя его в мир, выполняет
-собственную смену класса движка, сохраняет персонажа и отвечает `ChangeCharacterClassResult` (`previousClass`,
-`clazz`, `level` нового класса) или отказом, причина которого — `ClassChangeRefusalReason`; персонаж в игре или в
+или сабкласс), названный `CharacterClassRef` (токен класса и тир) в `clazz`. Хост загружает персонажа, не ставя его в мир, выполняет
+собственную смену класса движка, сохраняет персонажа и отвечает `ChangeCharacterClassResult` (`previousClass`
+и `clazz`, оба `CharacterClassRef`, и `level` нового класса) или отказом, причина которого — `ClassChangeRefusalReason`; персонаж в игре или в
 сессии приложения получает отказ `CHARACTER_ONLINE`. Повтор с тем же `idempotencyKey` отвечает записанным
 результатом. Настройка — `AppRules.character().classChange().enabled()` (ключ `app.character.class-change.enabled`,
 по умолчанию выключен).

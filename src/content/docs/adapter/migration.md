@@ -14,6 +14,80 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.142.0, core 0.59.0, db-sync 0.16.0, gd-sync 0.19.0, db-migrations 0.7.0: chronicle-agnostic contract
+
+- **Breaking (source, binary and wire).** The character contract no longer assumes one game line: classes and races
+  cover every chronicle, a class is a `CharacterClassRef` everywhere, and several vocabularies are renamed to the
+  platform canon. Old members are removed in the same release, with no `@Deprecated` copy. The host switches to the
+  new form in one release and sends only that form; the adapter modules above ship together with the api.
+- **App settings keys.** `app.session.private-store.enabled` and `app.session.private-store.start-cooldown-minutes`
+  become `app.session.trade.enabled` and `app.session.trade.start-cooldown-minutes`. **A file with an old key is
+  rejected whole**, and then every app session type stays off: ship the renamed `l2nx-app.properties` together with
+  the upgrade. In `AppRules` the group `privateStore()` becomes `trade()`; the settings snapshot field `privateStore`
+  becomes `trade`, and `PrivateStoreSessionSettings` / `PrivateStoreSessionRules` become `TradeSessionSettings` /
+  `TradeSessionRules`.
+- **Class on every class carrier.** A character's class is a `CharacterClassRef` (`clazz` + `tier`), not a bare
+  `CharacterClass` token or a host class id. On the wire a token string becomes an object: `"WARG"` becomes
+  `{"clazz": "WARG", "tier": "SECOND"}`. This covers `CharacterDbDto.classId` / `baseClassId`, `CharacterClassDbDto`,
+  `CharacterRuntimeDto.classId`, `ChangeCharacterClassCommand.clazz`, `ChangeCharacterClassResult`, `SkillLearn.clazz`,
+  `GearScoreContribution.classIds`, `ClassTemplate` (identity ref + `race`, `parentClazz` as a ref) and the olympiad
+  and hero events (`clazz`, `opponentClazz`; their host `classId` / `opponentClassId` are removed). The
+  `classtemplate` envelope `pk` is no longer the class ordinal: it packs the token, tier and race.
+- **New values.** `CharacterClass` covers the classes of every chronicle, `CharacterClassTier` gains `FOURTH`, and
+  `CharacterRace` gains `ERTHEIA`, `SYLPH` and `HIGH_ELF`. `SessionSource` and `AdapterType` gain `HEADLESS`.
+  A consumer with an exhaustive `switch` over these enums adds the new constants.
+- **Renamed vocabularies.**
+
+  | Type                      | Old                                                                  | New                                                                                              |
+  | ------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+  | `LogoutReason`            | `OFFLINE_PRIVATE_STORE`                                              | `OFFLINE`                                                                                        |
+  | `LogoutReason`            | `APP_TIME_UP`, `APP_STOPPED`, `APP_STOPPED_BEFORE_RESTORE`           | `TIME_UP`, `STOPPED`, `STOPPED_BEFORE_RESTORE`                                                   |
+  | `LogoutReason`            | `APP_LOGIN`                                                          | `CLIENT_LOGIN`                                                                                   |
+  | `LogoutReason`            | the other `APP_*` reasons (`APP_OUT_OF_BAIT`, `APP_NO_ROD`, ...)     | the same name without `APP_`; `APP_SOLD_OUT` merges into `SOLD_OUT`                              |
+  | `ActivityType`            | `PRIVATE_STORE`, `OFFLINE_PRIVATE_STORE`                             | `TRADE`, `OFFLINE_TRADE`                                                                         |
+  | `ActivityType`            | `AUTOFARMING`, `AUTOMACRO`; `READING` is removed                     | `AUTO_HUNT`, `AUTO_MACRO`; new `OFFLINE_AUTO_HUNT`                                               |
+  | `ServerOnlineBucket`      | `OFFLINE_PRIVATE_STORE`                                              | `OFFLINE_TRADE`                                                                                  |
+  | `AppSessionRefusalReason` | `IN_PRIVATE_STORE`, `KARMA`                                          | `IN_TRADE`, `NEGATIVE_REPUTATION`                                                                |
+  | `PremiumService`          | the `WellKnownServices` constants (`KARMA_RECOVER`, `karma_recover`) | the enum `PremiumService` (`REPUTATION_RECOVER`, `reputation_recover`)                           |
+  | `SkillEffectType`         | `MODIFY_KARMA`                                                       | `MODIFY_REPUTATION`, a delta with the reputation sign: an effect that adds N karma is sent as -N |
+  | `ItemSource`              | `TRADE`                                                              | `EXCHANGE` (`PRIVATE_STORE` stays for now)                                                       |
+
+  The usage metadata key `lots` now applies to `TRADE` and `OFFLINE_TRADE` rows. Replace the old names in host code
+  and in stored or consumed data that carries them.
+
+- **Reputation and intention.** `CharacterDbDto.karma` becomes `reputation`, signed: a HighFive host sends `-karma`.
+  `CharacterRuntimeDto.aiStatus` (a free token) becomes `intention` (the enum `Intention`: `IDLE`, `ACTIVE`, `SIT`,
+  `ATTACK`, `CAST`, `MOVE_TO`, `FOLLOW`, `PICK_UP`, `INTERACT`); a token the enum lacks is `null`.
+- **Typed locks.** `CharacterLockDbDto.lockType`, `UpsertCharacterLockCommand.lockType` and
+  `CharacterLockState.lockType` are `CharacterLockType` (`IP`, `HWID`, `ITEM`) instead of a string.
+- **Long character ids.** Every character id of the api is a `long` (revive, class change, offline fishing, app
+  store sessions and trade commands, `AppSessionCheckResult.blockedByCharacterId`,
+  `CharacterActivityUsagesDto.characterId`, the app-session SPI). On the wire it is a JSON number either way.
+- **Death event.** `CharacterDeathEvent` is sent for every death, not only unattended ones, and carries typed fields
+  instead of the `metadata` map: `character` (a `CharacterSnapshot`; the partition key is `character.characterId`),
+  `killerType` (`CHARACTER`, `NPC`, `SELF`, or `null` for a death that cannot be attributed), `killer` (a
+  `CharacterSnapshot`, only with `CHARACTER`), `killerNpcId` (only with `NPC`), `pvpKillType` (`PVP`, `PK`) and
+  `pvpKillContext` (`OPEN_WORLD`, `SIEGE`, `OLYMPIAD`, `DUEL`, `PVP_ZONE`, `EVENT`) with a killer character, and
+  `activity` (`AUTO_HUNT`, `AUTO_MACRO`) instead of the `farm_mode` metadata. Removed: `metadata`,
+  `WellKnownDeathMetadata`, `WellKnownKillerTypes`, `WellKnownFarmModes`; the new types are `CharacterSnapshot`,
+  `ClanSnapshot` and `AllianceSnapshot` in `domain`.
+- **Heartbeat.** `HeartbeatEvent.adapterType` (`AdapterType`: `GAME_SERVER`, `HEADLESS`) is required; the core sends
+  `GAME_SERVER`. `enabledModules` is optional on the wire.
+- **Removed constant holders.** `WellKnownAiStatuses`, `WellKnownCharacterLockTypes`, `WellKnownDeathMetadata`,
+  `WellKnownFarmModes`, `WellKnownKillerTypes` and `WellKnownServices` are gone; use the enums above.
+- **Host tables.** The `nx-gs-db-migrations` changesets `0015`-`0018` run automatically through the adapter's
+  migration at start: character ids in `l2nx_offline_sessions` and `l2nx_command_receipts` become `bigint`, the stored
+  `activity` and `end_reason` values of `l2nx_offline_sessions` are rewritten to the new names and get a `CHECK`, and
+  the item `source` `TRADE` in the stored session result becomes `EXCHANGE`. Stored class-change receipts are not
+  converted. Nothing to do in the host beyond keeping `migrateSchema()` in its boot.
+## nx-gs-adapter-api 0.141.0: `Stat` attack-family constants renamed
+
+- **Breaking (source, binary and wire).** In the `Stat` enum `ATK_SPD`, `ATK_RANGE` and `ATK_ANGLE` are renamed to
+  `P_ATK_SPD`, `P_ATK_RANGE` and `P_ATK_ANGLE`. Replace the old names in host code, and in stored or consumed data
+  that carries the constant name (stat maps keyed by `Stat`); a consumer that still sends or expects the old names
+  fails to resolve them.
+- New: `P_ATK_RADIUS` and `P_ATK_DIRECTION`.
+
 ## nx-gs-adapter-api 0.140.0, nx-gs-adapter-core 0.58.0: grouped app settings, `app.session.*` and `app.character.*` keys, `ChangeCharacterClassCommand`
 
 - **Breaking (source, binary, wire and file).** The keys of the [app settings file](/adapter/configuration/#app-settings-file)

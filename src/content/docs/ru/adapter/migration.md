@@ -14,6 +14,80 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.142.0, core 0.59.0, db-sync 0.16.0, gd-sync 0.19.0, db-migrations 0.7.0: контракт, не зависящий от хроник
+
+- **Несовместимо (исходники, бинарно и на проводе).** Контракт персонажа больше не предполагает одну линейку игры:
+  классы и расы покрывают все хроники, класс везде — `CharacterClassRef`, а ряд словарей переименован по канону
+  платформы. Старые члены удаляются в том же релизе, без копий с `@Deprecated`. Хост переходит на новую форму одним
+  релизом и шлёт только её; перечисленные модули адаптера выходят вместе с api.
+- **Ключи настроек приложения.** `app.session.private-store.enabled` и `app.session.private-store.start-cooldown-minutes`
+  становятся `app.session.trade.enabled` и `app.session.trade.start-cooldown-minutes`. **Файл со старым ключом
+  отклоняется целиком**, и тогда все типы сессий приложения остаются выключенными: выкладывайте переименованный
+  `l2nx-app.properties` вместе с обновлением. В `AppRules` группа `privateStore()` становится `trade()`; поле снимка
+  настроек `privateStore` становится `trade`, а `PrivateStoreSessionSettings` / `PrivateStoreSessionRules` —
+  `TradeSessionSettings` / `TradeSessionRules`.
+- **Класс в каждом носителе класса.** Класс персонажа — `CharacterClassRef` (`clazz` + `tier`), а не голый токен
+  `CharacterClass` и не id класса хоста. На проводе строка-токен становится объектом: `"WARG"` становится
+  `{"clazz": "WARG", "tier": "SECOND"}`. Это `CharacterDbDto.classId` / `baseClassId`, `CharacterClassDbDto`,
+  `CharacterRuntimeDto.classId`, `ChangeCharacterClassCommand.clazz`, `ChangeCharacterClassResult`, `SkillLearn.clazz`,
+  `GearScoreContribution.classIds`, `ClassTemplate` (ссылка-идентичность + `race`, `parentClazz` ссылкой) и события
+  олимпиады и героя (`clazz`, `opponentClazz`; их `classId` / `opponentClassId` хоста удалены). `pk` конверта
+  `classtemplate` больше не порядковый номер класса: в него упакованы токен, тир и раса.
+- **Новые значения.** `CharacterClass` покрывает классы всех хроник, у `CharacterClassTier` появляется `FOURTH`, у
+  `CharacterRace` — `ERTHEIA`, `SYLPH` и `HIGH_ELF`. У `SessionSource` и `AdapterType` появляется `HEADLESS`.
+  Потребитель с исчерпывающим `switch` по этим enum добавляет новые константы.
+- **Переименованные словари.**
+
+  | Тип                       | Было                                                             | Стало                                                                                        |
+  | ------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+  | `LogoutReason`            | `OFFLINE_PRIVATE_STORE`                                          | `OFFLINE`                                                                                    |
+  | `LogoutReason`            | `APP_TIME_UP`, `APP_STOPPED`, `APP_STOPPED_BEFORE_RESTORE`       | `TIME_UP`, `STOPPED`, `STOPPED_BEFORE_RESTORE`                                               |
+  | `LogoutReason`            | `APP_LOGIN`                                                      | `CLIENT_LOGIN`                                                                               |
+  | `LogoutReason`            | остальные причины `APP_*` (`APP_OUT_OF_BAIT`, `APP_NO_ROD`, ...) | то же имя без `APP_`; `APP_SOLD_OUT` сливается в `SOLD_OUT`                                  |
+  | `ActivityType`            | `PRIVATE_STORE`, `OFFLINE_PRIVATE_STORE`                         | `TRADE`, `OFFLINE_TRADE`                                                                     |
+  | `ActivityType`            | `AUTOFARMING`, `AUTOMACRO`; `READING` удалён                     | `AUTO_HUNT`, `AUTO_MACRO`; новый `OFFLINE_AUTO_HUNT`                                         |
+  | `ServerOnlineBucket`      | `OFFLINE_PRIVATE_STORE`                                          | `OFFLINE_TRADE`                                                                              |
+  | `AppSessionRefusalReason` | `IN_PRIVATE_STORE`, `KARMA`                                      | `IN_TRADE`, `NEGATIVE_REPUTATION`                                                            |
+  | `PremiumService`          | константы `WellKnownServices` (`KARMA_RECOVER`, `karma_recover`) | enum `PremiumService` (`REPUTATION_RECOVER`, `reputation_recover`)                           |
+  | `SkillEffectType`         | `MODIFY_KARMA`                                                   | `MODIFY_REPUTATION`, дельта со знаком репутации: эффект, прибавляющий N кармы, шлётся как -N |
+  | `ItemSource`              | `TRADE`                                                          | `EXCHANGE` (`PRIVATE_STORE` пока остаётся)                                                   |
+
+  Ключ метаданных использования `lots` теперь относится к строкам `TRADE` и `OFFLINE_TRADE`. Замените старые имена в
+  коде хоста и в хранимых или потребляемых данных, где они встречаются.
+
+- **Репутация и intention.** `CharacterDbDto.karma` становится `reputation` со знаком: хост HighFive шлёт `-karma`.
+  `CharacterRuntimeDto.aiStatus` (свободный токен) становится `intention` (enum `Intention`: `IDLE`, `ACTIVE`, `SIT`,
+  `ATTACK`, `CAST`, `MOVE_TO`, `FOLLOW`, `PICK_UP`, `INTERACT`); токен, которого нет в enum, — `null`.
+- **Типизированные блокировки.** `CharacterLockDbDto.lockType`, `UpsertCharacterLockCommand.lockType` и
+  `CharacterLockState.lockType` — `CharacterLockType` (`IP`, `HWID`, `ITEM`) вместо строки.
+- **Длинные id персонажей.** Каждый id персонажа в api — `long` (revive, смена класса, офлайн-рыбалка, команды и
+  сессии магазина приложения, `AppSessionCheckResult.blockedByCharacterId`, `CharacterActivityUsagesDto.characterId`,
+  SPI сессий приложения). На проводе это в любом случае JSON-число.
+- **Событие смерти.** `CharacterDeathEvent` шлётся при каждой смерти, а не только при смерти без присмотра, и несёт
+  типизированные поля вместо карты `metadata`: `character` (`CharacterSnapshot`; ключ партиции —
+  `character.characterId`), `killerType` (`CHARACTER`, `NPC`, `SELF` или `null`, если смерть не удаётся
+  атрибутировать), `killer` (`CharacterSnapshot`, только с `CHARACTER`), `killerNpcId` (только с `NPC`),
+  `pvpKillType` (`PVP`, `PK`) и `pvpKillContext` (`OPEN_WORLD`, `SIEGE`, `OLYMPIAD`, `DUEL`, `PVP_ZONE`, `EVENT`) при
+  убийце-персонаже, а также `activity` (`AUTO_HUNT`, `AUTO_MACRO`) вместо метаданных `farm_mode`. Удалены:
+  `metadata`, `WellKnownDeathMetadata`, `WellKnownKillerTypes`, `WellKnownFarmModes`; новые типы — `CharacterSnapshot`,
+  `ClanSnapshot` и `AllianceSnapshot` в `domain`.
+- **Heartbeat.** `HeartbeatEvent.adapterType` (`AdapterType`: `GAME_SERVER`, `HEADLESS`) обязателен; core шлёт
+  `GAME_SERVER`. `enabledModules` на проводе необязателен.
+- **Удалённые держатели констант.** `WellKnownAiStatuses`, `WellKnownCharacterLockTypes`, `WellKnownDeathMetadata`,
+  `WellKnownFarmModes`, `WellKnownKillerTypes` и `WellKnownServices` удалены; используйте enum выше.
+- **Таблицы хоста.** Changeset'ы `0015`-`0018` модуля `nx-gs-db-migrations` выполняются автоматически миграцией
+  адаптера при старте: id персонажей в `l2nx_offline_sessions` и `l2nx_command_receipts` становятся `bigint`,
+  хранимые значения `activity` и `end_reason` в `l2nx_offline_sessions` переписываются на новые имена и получают
+  `CHECK`, а `source` предмета `TRADE` в сохранённом результате сессии становится `EXCHANGE`. Сохранённые квитанции
+  смены класса не конвертируются. Хосту ничего делать не нужно, кроме сохранения вызова `migrateSchema()` при старте.
+## nx-gs-adapter-api 0.141.0: переименованы константы `Stat` семейства атаки
+
+- **Несовместимо (исходники, бинарно и на проводе).** В enum `Stat` константы `ATK_SPD`, `ATK_RANGE` и `ATK_ANGLE`
+  переименованы в `P_ATK_SPD`, `P_ATK_RANGE` и `P_ATK_ANGLE`. Замените старые имена в коде хоста и в хранимых или
+  получаемых данных, где есть имя константы (карты статов с ключом `Stat`); потребитель, который всё ещё шлёт или
+  ожидает старые имена, не сможет их разобрать.
+- Новое: `P_ATK_RADIUS` и `P_ATK_DIRECTION`.
+
 ## nx-gs-adapter-api 0.140.0, nx-gs-adapter-core 0.58.0: сгруппированные настройки приложения, ключи `app.session.*` и `app.character.*`, `ChangeCharacterClassCommand`
 
 - **Несовместимо (исходники, бинарно, на проводе и в файле).** Ключи [файла настроек приложения](/adapter/configuration/#app-settings-file)

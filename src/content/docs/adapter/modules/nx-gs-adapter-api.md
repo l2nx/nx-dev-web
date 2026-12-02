@@ -78,7 +78,7 @@ name, so they never take the name of a platform command, present or future.
 rules come from the [app settings file](/adapter/configuration/#app-settings-file) through `NxAppRules`, whose
 `current()` returns an immutable `AppRules` snapshot; `ConnectContext.appRules()` and `CommandContext.appRules()` give
 the same instance. `AppRules` is grouped like the keys: `appSession()` (shared session rules and the groups
-`fishing()`, `privateStore()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()` (`revive()`,
+`fishing()`, `trade()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()` (`revive()`,
 `classChange()`) and `chat()`; a host checks the group of what it runs, for example
 `appSession().fishing().enabled()`. `NxAppSessions` gives the host three reads for its start rules: the open sessions of a master
 account (`findOpenByMasterAccount`, in memory) for the one-session-per-account check, the latest started session of a
@@ -124,9 +124,9 @@ The settings come from `AppRules.character().revive()`: `enabled()`, `townMode()
 ## Changing the active class
 
 `ChangeCharacterClassCommand` asks the host to switch the active class of a character out of the game to another class
-it owns (its base class or a subclass), named by its `CharacterClass` token in `clazz`. The host loads the character
+it owns (its base class or a subclass), named by a `CharacterClassRef` (class token and tier) in `clazz`. The host loads the character
 without placing it in the world, runs its engine's own class switch, stores the character and replies with
-`ChangeCharacterClassResult` (`previousClass`, `clazz`, the new class's `level`) or a refusal whose reason is a
+`ChangeCharacterClassResult` (`previousClass` and `clazz`, both `CharacterClassRef`, and the new class's `level`) or a refusal whose reason is a
 `ClassChangeRefusalReason`; a character in the game or in an app session is refused with `CHARACTER_ONLINE`. A retry
 with the same `idempotencyKey` answers the recorded result. The setting is
 `AppRules.character().classChange().enabled()` (key `app.character.class-change.enabled`, off by default).
