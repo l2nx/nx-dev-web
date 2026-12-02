@@ -54,6 +54,9 @@ export default defineConfig({
       theme: 'base',
       autoTheme: false,
       mermaidConfig: {
+        // Mermaid 12 defaults to the ELK layout and the neo look; the theme below is tuned for dagre and classic.
+        layout: 'dagre',
+        look: 'classic',
         fontFamily: '"Onest Variable", ui-sans-serif, system-ui, sans-serif',
         themeVariables: {
           darkMode: true,

@@ -1,8 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "github>l2nx/renovate-config-public"
-  ],
+  "extends": ["github>l2nx/renovate-config-public"],
   "hostRules": [
     {
       "matchHost": "npm.pkg.github.com",

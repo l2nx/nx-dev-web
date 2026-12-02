@@ -113,8 +113,8 @@ jobs:
       - name: Notify DEPLOYS topic
         env:
           OPS_ALERTS_BOT_TOKEN: ${{ secrets.OPS_ALERTS_BOT_TOKEN }}
-          DEPLOYS_CHAT_ID: '-1003938945168'
-          DEPLOYS_TOPIC_ID: '648'
+          DEPLOYS_CHAT_ID: "-1003938945168"
+          DEPLOYS_TOPIC_ID: "648"
           VERSION: ${{ needs.build-push.outputs.version }}
           STATUS: ${{ (needs.build-push.result == 'success' && needs.deploy.result == 'success') && 'success' || format('build={0} deploy={1}', needs.build-push.result, needs.deploy.result) }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
