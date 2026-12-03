@@ -14,6 +14,17 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.145.1, core 0.60.1, db-migrations 0.8.1: `ItemSource.PRIVATE_STORE` becomes `TRADE`
+
+- **Breaking (source, binary and wire).** The item source of a deal in a character's store is renamed from
+  `PRIVATE_STORE` to `TRADE`; `PRIVATE_STORE` is removed in the same release, with no `@Deprecated` copy. The direct
+  exchange between two characters stays `EXCHANGE`. Upgrade only once every game server already runs the release that
+  sends `EXCHANGE` (api 0.142.0), so `TRADE` never means two things at once.
+- **Host code.** Record a store deal with `ItemSource.TRADE` in the session result.
+- **Host tables.** The `nx-gs-db-migrations` changeset `0019` runs automatically through the adapter's migration at
+  start: the item `source` `PRIVATE_STORE` in the stored session results of `l2nx_offline_sessions` becomes `TRADE`.
+  Nothing to do in the host beyond keeping `migrateSchema()` in its boot.
+
 ## nx-gs-adapter-api 0.142.0, core 0.59.0, db-sync 0.16.0, gd-sync 0.19.0, db-migrations 0.7.0: chronicle-agnostic contract
 
 - **Breaking (source, binary and wire).** The character contract no longer assumes one game line: classes and races
