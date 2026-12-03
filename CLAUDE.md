@@ -8,8 +8,8 @@ maintainers know where it lives.
 - **Public repo.** Nothing internal ever lands here, not even in history or commit messages: no internal hosts,
   container names, Kafka topics, platform DB tables, `/internal/` paths, secrets, infra, tenant names. Check before
   every commit.
-- **No `pull_request` / `pull_request_target` triggers in workflows.** Jobs run on self-hosted runners; a fork PR must
-  never execute code there. Contributions are reviewed and merged by maintainers.
+- **No `pull_request` / `pull_request_target` triggers in workflows.** Deploy jobs hold registry credentials and join the
+  private network; a fork PR must never execute code there. Contributions are reviewed and merged by maintainers.
 - **English is the source, Russian a full translation** (`src/content/docs/ru/` mirrors the root file set). A page edit
   updates both locales in the same commit.
 - **Bot-owned paths:** `openapi/*.json` and `openapi/ru/*.json` (English and Russian spec, pushed by each service

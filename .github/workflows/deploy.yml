@@ -32,6 +32,13 @@ jobs:
         id: image
         run: echo "value=${{ secrets.DOCKER_REGISTRY_PUSH }}/${{ env.APP_NAME }}:${{ steps.ver.outputs.value }}" >> "$GITHUB_OUTPUT"
 
+      - name: Join tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
       - name: Login to registry
         run: |
           echo "${{ secrets.DOCKER_REGISTRY_PASSWORD }}" | \
