@@ -14,6 +14,22 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.146.0, core 0.61.0, db-migrations 0.9.0: "master account" becomes `user`
+
+- **Breaking (source, binary and wire).** The value was always the command's `initiator.userId`, a platform user id, so
+  the contract names it that way. Old members are removed in the same release, with no `@Deprecated` copy:
+  `AppSessionStartRequest.masterAccountId` and `OfflineSession.masterAccountId` (getter and builder method too) become
+  `userId`; `NxAppSessions.findOpenByMasterAccount` and `findLastStartedByMasterAccount` become `findOpenByUser` and
+  `findLastStartedByUser`; the wire token `AlreadyActiveScope.MASTER_ACCOUNT` becomes `USER`.
+- **Host code.** Rename the calls, the builder methods and the getters; send `AlreadyActiveScope.USER` where the host
+  refused a start for a second open session of the same user.
+- **Host tables.** The `nx-gs-db-migrations` changesets `0020`-`0022` run automatically through the adapter's
+  migration at start: the column `l2nx_offline_sessions.master_account_id` becomes `user_id` and its two indexes get
+  `user` in their names; rows keep their data. Nothing to do in the host beyond keeping `migrateSchema()` in its boot.
+  A host that reads the column in its own SQL must rename it in the same release.
+- **Settings file.** A host that keeps its own copy of the key `app.phantom.max-per-master-account` renames it to
+  `app.phantom.max-per-user`; there is no alias.
+
 ## nx-gs-adapter-api 0.145.1, core 0.60.1, db-migrations 0.8.1: `ItemSource.PRIVATE_STORE` becomes `TRADE`
 
 - **Breaking (source, binary and wire).** The item source of a deal in a character's store is renamed from

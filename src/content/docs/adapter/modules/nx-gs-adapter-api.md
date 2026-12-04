@@ -84,9 +84,9 @@ rules come from the [app settings file](/adapter/configuration/#app-settings-fil
 the same instance. `AppRules` is grouped like the keys: `appSession()` (shared session rules and the groups
 `fishing()`, `trade()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()` (`revive()`,
 `classChange()`) and `chat()`; a host checks the group of what it runs, for example
-`appSession().fishing().enabled()`. `NxAppSessions` gives the host three reads for its start rules: the open sessions of a master
-account (`findOpenByMasterAccount`, in memory) for the one-session-per-account check, the latest started session of a
-master account (`findLastStartedByMasterAccount`, a database read) for the fishing start cooldown, and the latest
+`appSession().fishing().enabled()`. `NxAppSessions` gives the host three reads for its start rules: the open sessions of a user
+(`findOpenByUser`, in memory) for the one-session-per-account check, the latest started session of a
+user (`findLastStartedByUser`, a database read) for the fishing start cooldown, and the latest
 started session of a character (`findLastStartedByCharacter`, a database read) for the private-store start cooldown
 only. A failed database read completes its future exceptionally; the host refuses the start as temporarily
 unavailable. `findOpen` (in memory) lists every open session of a type, those awaiting the restore included: the host
@@ -108,7 +108,7 @@ an allowed and on a refused check, once the host has found the character. An `AL
 check may name the character that holds the slot (`blockedByCharacterId`, every scope but `CHARACTER`).
 
 Every command carries `initiator` (`CommandInitiator`): who triggered it, with the platform user, an optional label,
-email and request IP. The core validates it before the handler runs; host rules read the master account from
+email and request IP. The core validates it before the handler runs; host rules read the user from
 `initiator.getUserId()` and the request IP from `initiator.getIp()`. An `OwnerVerified` command that acts for a
 player's character (`ownerScoped()`, `true` by default) needs a `user` initiator; `SendChatMessageCommand` is
 owner-scoped only with a `senderCharacterId`, so an announcement may come from a platform service with a `null`

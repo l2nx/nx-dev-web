@@ -14,6 +14,22 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.146.0, core 0.61.0, db-migrations 0.9.0: «мастер-аккаунт» становится `user`
+
+- **Несовместимо (исходники, бинарно и на проводе).** Значение всегда было `initiator.userId` команды, id пользователя
+  платформы, поэтому контракт называет его так. Старые члены удаляются в том же релизе, без копий с `@Deprecated`:
+  `AppSessionStartRequest.masterAccountId` и `OfflineSession.masterAccountId` (геттер и метод билдера тоже) становятся
+  `userId`; `NxAppSessions.findOpenByMasterAccount` и `findLastStartedByMasterAccount` становятся `findOpenByUser` и
+  `findLastStartedByUser`; токен на проводе `AlreadyActiveScope.MASTER_ACCOUNT` становится `USER`.
+- **Код хоста.** Переименуйте вызовы, методы билдера и геттеры; отказ в старте из-за второй открытой сессии того же
+  пользователя отправляйте как `AlreadyActiveScope.USER`.
+- **Таблицы хоста.** Changeset'ы `0020`-`0022` модуля `nx-gs-db-migrations` выполняются автоматически миграцией
+  адаптера при старте: колонка `l2nx_offline_sessions.master_account_id` становится `user_id`, а в именах двух её
+  индексов `master` меняется на `user`; данные строк сохраняются. Хосту ничего делать не нужно, кроме сохранения вызова
+  `migrateSchema()` при старте. Хост, читающий колонку собственным SQL, переименовывает её в том же релизе.
+- **Файл настроек.** Хост, хранящий у себя ключ `app.phantom.max-per-master-account`, переименовывает его в
+  `app.phantom.max-per-user`; алиаса нет.
+
 ## nx-gs-adapter-api 0.145.1, core 0.60.1, db-migrations 0.8.1: `ItemSource.PRIVATE_STORE` становится `TRADE`
 
 - **Несовместимо (исходники, бинарно и на проводе).** Источник предмета для сделки в магазине персонажа переименован
