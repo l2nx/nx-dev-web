@@ -1,2 +1,4 @@
 allowBuilds:
   vue-demi: true
+minimumReleaseAgeExclude:
+  - "@l2nx/ui-bohpts@0.8.0"

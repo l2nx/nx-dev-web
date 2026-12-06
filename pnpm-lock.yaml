@@ -188,9 +188,9 @@ importers:
       '@astrojs/starlight':
         specifier: 0.43.2
         version: 0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(supports-color@10.2.2)(typescript@6.0.3)
-      '@l2nx/ui':
-        specifier: 0.7.1
-        version: 0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@l2nx/ui-bohpts':
+        specifier: 0.8.0
+        version: 0.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@scalar/api-reference':
         specifier: 1.85.0
         version: 1.85.0(@oxc-project/types@0.160.0)(lightningcss@1.33.0)(rolldown@1.3.4)(supports-color@10.2.2)(tailwindcss@4.3.5)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))(zod@4.6.7)
@@ -979,8 +979,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@l2nx/ui@0.7.1':
-    resolution: {integrity: sha512-CiLZ9yvZVq0/xFknqtyTd4tCID5lO7AmE/peQRW2pHQXzKa5O+tStpn+pAiMz79sFtaCJ8bO6jyAo4SickKlpw==, tarball: https://npm.pkg.github.com/download/@l2nx/ui/0.7.1/2edd615e4e29a55046e8746753c4738c9e09e7ca}
+  '@l2nx/ui-bohpts@0.8.0':
+    resolution: {integrity: sha512-oCbauplnRYADcU4ZgeeK46rgz9nEvfjoTloZA9J+9nmpOYz0CXKMnyWeMulnFhsC8lq0n3MYNWlLEKsRrKAASw==, tarball: https://npm.pkg.github.com/download/@l2nx/ui-bohpts/0.8.0/b0f85e9a9b40be3c326fd3ab66fae3aa22b0c784}
     engines: {node: '>=20.11'}
     peerDependencies:
       react: '>=19'
@@ -4734,7 +4734,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@l2nx/ui@0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@l2nx/ui-bohpts@0.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@base-ui/react': 1.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource-variable/onest': 5.3.1

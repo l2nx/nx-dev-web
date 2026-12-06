@@ -1,5 +1,5 @@
-@import "@l2nx/ui/fonts.css";
-@import "@l2nx/ui/theme.css";
+@import "@l2nx/ui-bohpts/fonts.css";
+@import "@l2nx/ui-bohpts/theme.css";
 
 /* Dark only. The accent is the logo turquoise, not the kit's. */
 :root {

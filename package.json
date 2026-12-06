@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.2",
-    "@l2nx/ui": "0.7.1",
+    "@l2nx/ui-bohpts": "0.8.0",
     "@scalar/api-reference": "1.85.0",
     "astro": "7.4.13",
     "astro-mermaid": "2.2.1",

@@ -31,7 +31,7 @@ maintainers know where it lives.
   telemetry, developer tools, Try-it and CDN fonts stay off (no external calls).
 - **Term by audience:** integration API pages (`api/*`) say tenant / «тенант», linked once to "your project on the L2NX
   platform"; every other page says project / «проект».
-- Palette comes from `@l2nx/ui/theme.css` (private GitHub Packages); the accent is the logo turquoise, not the kit's.
+- Palette comes from `@l2nx/ui-bohpts/theme.css` (private GitHub Packages); the accent is the logo turquoise, not the kit's.
 
 ## Pitfalls
 

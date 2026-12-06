@@ -8,7 +8,7 @@ integration API платформы. Сайт на [Astro Starlight](https://star
 ## Запуск
 
 ```bash
-pnpm install   # @l2nx/ui из GitHub Packages: нужен токен с read:packages в user-level ~/.npmrc
+pnpm install   # @l2nx/ui-bohpts из GitHub Packages: нужен токен с read:packages в user-level ~/.npmrc
 pnpm dev       # http://localhost:4321
 pnpm check     # biome + astro check + сборка с проверкой ссылок
 ```
@@ -18,7 +18,7 @@ pnpm check     # biome + astro check + сборка с проверкой ссы
 - `src/content/docs/` — страницы (en), `src/content/docs/ru/` — перевод.
 - `openapi/<service>.json` — integration-spec сервисов. **Руками не правится**: его коммитит релиз сервиса.
 - `src/content/releases/` — релизы модулей адаптера. **Руками не правится**: их коммитит publish адаптера.
-- `src/styles/brand.css` — палитра Starlight из токенов `@l2nx/ui`.
+- `src/styles/brand.css` — палитра Starlight из токенов `@l2nx/ui-bohpts`.
 
 Каждый push в `main` выкатывается на l2nx.dev.
 
