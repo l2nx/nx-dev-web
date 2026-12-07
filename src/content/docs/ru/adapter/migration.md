@@ -14,6 +14,39 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.150.1, core 0.62.1: состав клана, снимки резиденций, лог клана
+
+- **Несовместимо (исходники, бинарно и на проводе).** Синхронизация клана несёт клан целиком, а снимок замка несёт
+  осаду одним значением. Старые члены удаляются в том же релизе, без копий с `@Deprecated`. Хост переходит на новую
+  форму за один релиз и шлёт только её; core выходит вместе с api.
+- **Синхронизация клана.** `ClanDbDto` несёт состав клана: `members` (`ClanMemberDbDto`: id персонажа, имя,
+  подразделение как `ClanSubunitType`), `subunits` (`ClanSubunitDbDto`, никогда не `MAIN`), `membersComplete`,
+  `leftCharacterIds` и `reputation`. Хост знает всех членов клана: он шлёт полный список с `membersComplete = true` и
+  без `leftCharacterIds`. Переименования: `icon` становится `crest`, `allyId` становится `allianceId`, `leaderId`
+  становится `leaderCharacterId`; `level` обязателен. `ClanSkillDbDto.id` становится `skillId`. `name` клана и альянса
+  не может быть пустым: конструктор его отклоняет, поэтому хост пропускает строку без имени, а не отправляет её.
+- **Синхронизация персонажа.** `CharacterDbDto.clanId` удалён: членство передаётся только в синхронизации клана.
+  Читайте членов клана и их подразделения как дочерние источники маппинга клана, тогда вступление, выход или смена
+  подразделения порождают событие клана.
+- **Синхронизация альянса.** `AllianceDbDto.icon` становится `crest`.
+- **Снимок замка.** `CastleSnapshotEntry` переносит поля осады в `siege` (`ResidenceSiege`): `nextSiegeAt` становится
+  `siege.startsAt`, `registrationEndsAt` становится `siege.registrationEndsAt`, `siegeEndsAt` становится
+  `siege.endsAt`, а `schedule` (`RecurringSchedule`) становится `siege.schedule`, строкой RFC 5545
+  (`DTSTART:<UTC>Z` + `RRULE:...`, UTC, без `TZID`). Новое поле: `ownedSince`. Пустое `name` резиденции читается как
+  `null`.
+- **`complete` в каждом снимке резиденций.** `CastleSnapshotEvent` принимает `complete` после `eventId` в
+  конструкторе; билдер по умолчанию ставит `false`. Хост перечисляет все резиденции своего вида и ставит
+  `complete(true)`: только полный снимок позволяет платформе удалить резиденцию, которой в нём нет.
+- **Новые события резиденций.** `FortressSnapshotEvent` (семейство `fortress`) и `ClanHallSnapshotEvent` (семейство
+  `clanhall`) устроены как снимок замков. Хост, в сборке которого есть крепости или холлы кланов, публикует их; у холла,
+  который берут не осадой, `siege = null`.
+- **Лог клана.** `ClanLogEvent` (семейство `clan`, ключ `clanId`) записывает факт истории клана; его `type` это токен
+  `ClanLogType`, а скалярные значения лежат в `metadata` под ключами `ClanLogMetadataKey`. Факт о двух кланах (война)
+  это два события, по одному на клан.
+- **Перенесённые и преобразованные типы.** `ResidenceType` и `SiegeSide` переезжают из `domain.clan` в `domain.residence`:
+  обновите импорты. `WellKnownSiegeOutcomes` становится enum `SiegeOutcome`; токены на проводе остаются `captured`, `defended`,
+  `draw`, поэтому там, где хост отправлял `WellKnownSiegeOutcomes.CAPTURED`, отправляйте `SiegeOutcome.CAPTURED.key()`.
+
 ## nx-gs-adapter-api 0.146.0, core 0.61.0, db-migrations 0.9.0: «мастер-аккаунт» становится `user`
 
 - **Несовместимо (исходники, бинарно и на проводе).** Значение всегда было `initiator.userId` команды, id пользователя

@@ -14,6 +14,39 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.150.1, core 0.62.1: clan composition, residence snapshots, clan log
+
+- **Breaking (source, binary and wire).** Clan sync carries the whole clan, and the castle snapshot carries its siege
+  as one value. Old members are removed in the same release, with no `@Deprecated` copy. The host switches to the new
+  form in one release and sends only that form; core ships together with the api.
+- **Clan sync.** `ClanDbDto` carries the clan's composition: `members` (`ClanMemberDbDto`: character id, name, the
+  subunit as `ClanSubunitType`), `subunits` (`ClanSubunitDbDto`, never `MAIN`), `membersComplete`,
+  `leftCharacterIds` and `reputation`. A host knows every member: it sends the full list with `membersComplete = true`
+  and no `leftCharacterIds`. Renamed: `icon` becomes `crest`, `allyId` becomes `allianceId`, `leaderId` becomes
+  `leaderCharacterId`; `level` is required. `ClanSkillDbDto.id` becomes `skillId`. `name` of a clan and of an alliance
+  must not be blank: the constructor rejects it, so a host skips a row without a name instead of sending one.
+- **Character sync.** `CharacterDbDto.clanId` is removed: membership travels only in the clan sync. Read the members
+  and their subunits as child sources of the clan mapping, so a member joining, leaving or changing subunit emits a
+  clan event.
+- **Alliance sync.** `AllianceDbDto.icon` becomes `crest`.
+- **Castle snapshot.** `CastleSnapshotEntry` moves its siege fields into `siege` (`ResidenceSiege`): `nextSiegeAt`
+  becomes `siege.startsAt`, `registrationEndsAt` becomes `siege.registrationEndsAt`, `siegeEndsAt` becomes
+  `siege.endsAt`, and `schedule` (`RecurringSchedule`) becomes `siege.schedule`, an RFC 5545 string
+  (`DTSTART:<UTC>Z` + `RRULE:...`, UTC, no `TZID`). New: `ownedSince`. A blank residence `name` reads as `null`.
+- **`complete` on every residence snapshot.** `CastleSnapshotEvent` takes `complete` after `eventId` in its
+  constructor; the builder defaults it to `false`. A host lists every residence of the kind and sets `complete(true)`:
+  only a complete snapshot lets the platform remove a residence missing from it.
+- **New residence events.** `FortressSnapshotEvent` (family `fortress`) and `ClanHallSnapshotEvent` (family
+  `clanhall`) have the same shape as the castle snapshot. A host whose build has fortresses or clan halls publishes
+  them; a clan hall not taken by siege has `siege = null`.
+- **Clan log.** `ClanLogEvent` (family `clan`, keyed by `clanId`) records a fact in a clan's history; its `type` is a
+  `ClanLogType` token and the scalars ride `metadata` under `ClanLogMetadataKey` keys. A fact about two clans (a
+  war) is two events, one per clan.
+- **Moved and converted types.** `ResidenceType` and `SiegeSide` move from `domain.clan` to `domain.residence`: update
+  the imports.
+  `WellKnownSiegeOutcomes` becomes the enum `SiegeOutcome`; the wire tokens stay `captured`, `defended`, `draw`, so
+  send `SiegeOutcome.CAPTURED.key()` where the host sent `WellKnownSiegeOutcomes.CAPTURED`.
+
 ## nx-gs-adapter-api 0.146.0, core 0.61.0, db-migrations 0.9.0: "master account" becomes `user`
 
 - **Breaking (source, binary and wire).** The value was always the command's `initiator.userId`, a platform user id, so
