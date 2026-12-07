@@ -185,7 +185,7 @@
             "name": "size",
             "required": false,
             "schema": {
-              "default": 50,
+              "default": 20,
               "minimum": 1,
               "type": "integer"
             }
