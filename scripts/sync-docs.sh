@@ -37,10 +37,8 @@ dst_ru=src/content/docs/ru/$section
 [ -d "$src_ru" ] || die "missing $src_ru"
 
 npmrc_file=
-check_image=
 cleanup() {
   [ -z "$npmrc_file" ] || rm -f "$npmrc_file"
-  [ -z "$check_image" ] || docker image rm -f "$check_image" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -112,11 +110,8 @@ for i in 1 2 3 4 5; do
     echo "::notice::docs of $section unchanged"
     exit 0
   fi
-  check_image=dev-web-docs-check:$(date +%s)-$$-$RANDOM
-  DOCKER_BUILDKIT=1 docker build --secret id=npmrc,src="$npmrc_file" --target builder -t "$check_image" . ||
+  docker buildx build --secret id=npmrc,src="$npmrc_file" --target builder --output type=cacheonly . ||
     die "portal build failed with the synced $section docs"
-  docker image rm -f "$check_image" >/dev/null 2>&1 || true
-  check_image=
   mkdir -p .docs-sources
   echo "$src_sha" >"$sha_file"
   git add -A -- "$dst_en" "$dst_ru" "$sha_file"
