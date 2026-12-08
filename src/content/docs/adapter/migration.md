@@ -14,6 +14,20 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.155.0: teleport, cast, optional `appSession`
+
+Breaking at source for code that builds `CharacterRuntimeDto` or reads `AppSettings` itself; a host that only sends and
+receives the existing wire needs nothing else, and one without teleport answers the new commands `UNSUPPORTED_COMMAND`.
+
+- **`CharacterRuntimeDto` takes a new last constructor parameter `cast`** (`CharacterCast`, `null` when the host does
+  not report casts). Code that calls the canonical constructor (providers, tests) adds the argument; the builder gets
+  `cast(...)`.
+- **`AppSettings.appSession` is nullable.** `null` means the host runs no app sessions. Code that reads
+  `getAppSession()` of a received snapshot checks for `null`. See
+  [configuration](/adapter/configuration/#app-settings-file).
+- **New commands `TeleportCharacterCommand` and `CancelTeleportCommand`, and the entity `teleportbookmarks`**
+  (`TeleportBookmarksDbDto`); see [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/#teleporting-a-character).
+
 ## nx-gs-adapter-api 0.154.0: clan division parts
 
 Breaking for a host that publishes `ClanDivisionSnapshotEvent`; a host without clan divisions needs no change.
@@ -173,6 +187,7 @@ Additive: a host without a places catalog needs no change.
   `activity` and `end_reason` values of `l2nx_offline_sessions` are rewritten to the new names and get a `CHECK`, and
   the item `source` `TRADE` in the stored session result becomes `EXCHANGE`. Stored class-change receipts are not
   converted. Nothing to do in the host beyond keeping `migrateSchema()` in its boot.
+
 ## nx-gs-adapter-api 0.141.0: `Stat` attack-family constants renamed
 
 - **Breaking (source, binary and wire).** In the `Stat` enum `ATK_SPD`, `ATK_RANGE` and `ATK_ANGLE` are renamed to
@@ -187,19 +202,20 @@ Additive: a host without a places catalog needs no change.
   follow `app.<domain>.<feature>.<field>`, and `AppRules` and the published settings snapshot follow the same groups.
   Rename the keys in `l2nx-app.properties`:
 
-  | Old key                                                                                                                                             | New key                                          |
-  | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-  | `app.session.recent-logout-minutes`                                                                                                                 | `app.session.recently-left-game-minutes`         |
+  | Old key                                                                                                                                            | New key                                          |
+  | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+  | `app.session.recent-logout-minutes`                                                                                                                | `app.session.recently-left-game-minutes`         |
   | `app.fishing.*` (`enabled`, `start-cooldown-minutes`, `min-duration-minutes`, `max-duration-minutes`, `float-distance`, `spot-order`, `spot-pool`) | `app.session.fishing.*`                          |
-  | `app.private-store.*` (`enabled`, `start-cooldown-minutes`)                                                                                         | `app.session.private-store.*`                    |
-  | `app.phantom.title.*` (`text`, `color`)                                                                                                             | `app.session.phantom.title.*`                    |
-  | `app.restore.*` (`batch-size`, `batch-pause-millis`)                                                                                                | `app.session.restore.*`                          |
-  | `app.history.retention-days`                                                                                                                        | `app.session.history.retention-days`             |
-  | `app.shutdown.result-millis-per-session`                                                                                                            | `app.session.shutdown.result-millis-per-session` |
-  | `app.revive.*` (`enabled`, `town.mode`, `town.spot-pool`)                                                                                           | `app.character.revive.*`                         |
+  | `app.private-store.*` (`enabled`, `start-cooldown-minutes`)                                                                                        | `app.session.private-store.*`                    |
+  | `app.phantom.title.*` (`text`, `color`)                                                                                                            | `app.session.phantom.title.*`                    |
+  | `app.restore.*` (`batch-size`, `batch-pause-millis`)                                                                                               | `app.session.restore.*`                          |
+  | `app.history.retention-days`                                                                                                                       | `app.session.history.retention-days`             |
+  | `app.shutdown.result-millis-per-session`                                                                                                           | `app.session.shutdown.result-millis-per-session` |
+  | `app.revive.*` (`enabled`, `town.mode`, `town.spot-pool`)                                                                                          | `app.character.revive.*`                         |
 
   `app.session.restart-window-minutes`, `app.session.return-threshold-minutes` and `app.chat.*` keep their names. The
   new key `app.character.class-change.enabled` (default `false`) switches on `ChangeCharacterClassCommand`.
+
 - **A file with an old key is rejected whole**, and then every app feature stays off. Ship the renamed file together
   with the upgrade: the core and the file change in the same restart.
 - **Revive is off by default now.** `app.character.revive.enabled` defaults to `false` (it was `true`). A server that

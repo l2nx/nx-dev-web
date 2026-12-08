@@ -125,6 +125,28 @@ The settings come from `AppRules.character().revive()`: `enabled()`, `townMode()
 `SPOT_POOL`) and `townSpotPools()`; see [configuration](/adapter/configuration/#app-settings-file) for the
 `app.character.revive.*` keys.
 
+## Teleporting a character
+
+`TeleportCharacterCommand` asks the host to move a character that is in the world to a destination, the way the game
+does it when the player uses the same action in the client. The destination is a `TeleportDestination`: a `type` and
+the fields of that type. Today the only type is `BOOKMARK`, a point the player saved in the game ("My Teleports"),
+named by `bookmarkId`. `type` is an open vocabulary (`TeleportDestinationType`) and travels as a string, so a host that
+does not know a newer type refuses it with `DESTINATION_UNSUPPORTED`. The host runs the game's own conditions and cost,
+and replies with `TeleportCharacterResult` (`x`, `y`, `z` where the character stands) once the character has arrived,
+never at the cast start; a refusal carries a `TeleportRefusalReason` (closed vocabulary). A host that handles no
+teleport answers `UNSUPPORTED_COMMAND`.
+
+`CancelTeleportCommand` aborts a teleport still being cast: the pending teleport then answers `CAST_CANCELLED`, and
+the cancel answers `CancelTeleportResult` with `cancelled = true`. With nothing to abort it answers `cancelled = false`,
+which is a success. The host keeps at most one pending teleport per character.
+
+Two data flows go with the commands. The host publishes the character's saved points as `TeleportBookmarksDbDto`
+(entity `teleportbookmarks` on the character db sync topic): the complete list of `TeleportBookmarkDbDto` (`id`, `x`,
+`y`, `z`, optional `name`, `icon`, optional `tag`) and `max`, the number of points the character can save, replaced
+wholesale on every change. A host that offers teleport publishes this entity; its presence is how the platform knows
+the server supports it. While the character casts, the runtime row of `CharacterRuntimeDto` carries `cast`
+(`CharacterCast`: `skillId`, `skillLevel`, `startedAt`, `endsAt`); it is `null` when the character casts nothing.
+
 ## Changing the active class
 
 `ChangeCharacterClassCommand` asks the host to switch the active class of a character out of the game to another class

@@ -14,6 +14,20 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.155.0: телепорт, каст, необязательный `appSession`
+
+Ломающее на уровне исходников для кода, который сам создаёт `CharacterRuntimeDto` или читает `AppSettings`; хосту,
+который только отправляет и принимает прежнюю wire-схему, больше ничего менять не нужно, а хост без телепорта отвечает
+на новые команды `UNSUPPORTED_COMMAND`.
+
+- **`CharacterRuntimeDto` получает новый последний параметр конструктора `cast`** (`CharacterCast`, `null`, если хост
+  не сообщает касты). Код, вызывающий канонический конструктор (провайдеры, тесты), добавляет аргумент; у билдера
+  появляется `cast(...)`.
+- **`AppSettings.appSession` допускает `null`.** `null` значит, что хост не ведёт сессий приложения. Код, читающий
+  `getAppSession()` полученного снимка, проверяет `null`. См. [конфигурацию](/ru/adapter/configuration/#файл-настроек-приложения).
+- **Новые команды `TeleportCharacterCommand` и `CancelTeleportCommand` и сущность `teleportbookmarks`**
+  (`TeleportBookmarksDbDto`); см. [nx-gs-adapter-api](/ru/adapter/modules/nx-gs-adapter-api/).
+
 ## nx-gs-adapter-api 0.154.0: части клан-дивизионов
 
 Ломающее для хоста, который публикует `ClanDivisionSnapshotEvent`; хосту без клан-дивизионов ничего менять не нужно.
@@ -174,6 +188,7 @@ description: Шаги обновления адаптера через breaking 
   хранимые значения `activity` и `end_reason` в `l2nx_offline_sessions` переписываются на новые имена и получают
   `CHECK`, а `source` предмета `TRADE` в сохранённом результате сессии становится `EXCHANGE`. Сохранённые квитанции
   смены класса не конвертируются. Хосту ничего делать не нужно, кроме сохранения вызова `migrateSchema()` при старте.
+
 ## nx-gs-adapter-api 0.141.0: переименованы константы `Stat` семейства атаки
 
 - **Несовместимо (исходники, бинарно и на проводе).** В enum `Stat` константы `ATK_SPD`, `ATK_RANGE` и `ATK_ANGLE`
@@ -188,19 +203,20 @@ description: Шаги обновления адаптера через breaking 
   строятся как `app.<domain>.<feature>.<field>`, а `AppRules` и публикуемый снимок настроек следуют тем же группам.
   Переименуйте ключи в `l2nx-app.properties`:
 
-  | Старый ключ                                                                                                                                         | Новый ключ                                       |
-  | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-  | `app.session.recent-logout-minutes`                                                                                                                 | `app.session.recently-left-game-minutes`         |
+  | Старый ключ                                                                                                                                        | Новый ключ                                       |
+  | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+  | `app.session.recent-logout-minutes`                                                                                                                | `app.session.recently-left-game-minutes`         |
   | `app.fishing.*` (`enabled`, `start-cooldown-minutes`, `min-duration-minutes`, `max-duration-minutes`, `float-distance`, `spot-order`, `spot-pool`) | `app.session.fishing.*`                          |
-  | `app.private-store.*` (`enabled`, `start-cooldown-minutes`)                                                                                         | `app.session.private-store.*`                    |
-  | `app.phantom.title.*` (`text`, `color`)                                                                                                             | `app.session.phantom.title.*`                    |
-  | `app.restore.*` (`batch-size`, `batch-pause-millis`)                                                                                                | `app.session.restore.*`                          |
-  | `app.history.retention-days`                                                                                                                        | `app.session.history.retention-days`             |
-  | `app.shutdown.result-millis-per-session`                                                                                                            | `app.session.shutdown.result-millis-per-session` |
-  | `app.revive.*` (`enabled`, `town.mode`, `town.spot-pool`)                                                                                           | `app.character.revive.*`                         |
+  | `app.private-store.*` (`enabled`, `start-cooldown-minutes`)                                                                                        | `app.session.private-store.*`                    |
+  | `app.phantom.title.*` (`text`, `color`)                                                                                                            | `app.session.phantom.title.*`                    |
+  | `app.restore.*` (`batch-size`, `batch-pause-millis`)                                                                                               | `app.session.restore.*`                          |
+  | `app.history.retention-days`                                                                                                                       | `app.session.history.retention-days`             |
+  | `app.shutdown.result-millis-per-session`                                                                                                           | `app.session.shutdown.result-millis-per-session` |
+  | `app.revive.*` (`enabled`, `town.mode`, `town.spot-pool`)                                                                                          | `app.character.revive.*`                         |
 
   `app.session.restart-window-minutes`, `app.session.return-threshold-minutes` и `app.chat.*` названий не меняют. Новый
   ключ `app.character.class-change.enabled` (по умолчанию `false`) включает `ChangeCharacterClassCommand`.
+
 - **Файл со старым ключом отклоняется целиком**, и тогда все функции приложения остаются выключенными. Поставьте
   переименованный файл вместе с обновлением: ядро и файл меняются в одном рестарте.
 - **Возрождение теперь выключено по умолчанию.** `app.character.revive.enabled` по умолчанию `false` (было `true`).
