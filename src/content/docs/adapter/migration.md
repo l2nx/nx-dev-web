@@ -14,6 +14,14 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.153.0, core 0.63.0: clan divisions
+
+Additive: a host without clan divisions needs no change.
+
+- **New event `ClanDivisionSnapshotEvent`** and **new command `ChangeClanDivisionsCommand`** (packages
+  `kafka.events.clan.division` and `kafka.commands.clan.division`); see [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/#clan-divisions).
+- Take the api and core together: core 0.63.0 registers the event type, and an older core does not publish it.
+
 ## nx-gs-adapter-api 0.152.0, nx-gs-gd-sync-core 0.20.0: places catalog
 
 Additive: a host without a places catalog needs no change.

@@ -135,6 +135,21 @@ email и IP запроса. Core проверяет его до вызова о�
 результатом. Настройка — `AppRules.character().classChange().enabled()` (ключ `app.character.class-change.enabled`,
 по умолчанию выключен).
 
+## Клан-дивизионы
+
+Клан-дивизион — группа кланов одного сервера с общим допуском к осадам, зонам или боссам; какие дивизионы есть и кто в
+них состоит, решает хост. Хост публикует `ClanDivisionSnapshotEvent` (семейство `clan`): по
+`ClanDivisionSnapshotEntry` на дивизион с `code` (UPPER_SNAKE, идентификатор), локализованным `name`, `sortOrder` и
+полным списком `clanIds`. `complete = true` перечисляет все дивизионы сервера, и платформа удаляет отсутствующие;
+`complete = false` перечисляет часть и ничего не удаляет. Публикация — при изменении и по heartbeat; потребитель
+хранит самый новый `eventId`.
+
+`ChangeClanDivisionsCommand` просит хост добавить клан в дивизионы из `add` и убрать из дивизионов из `remove`. Хост
+проверяет каждый код и свои правила на итоговом наборе до любых изменений, отвечает `ChangeClanDivisionsResult`
+(дивизионы клана после изменения) и публикует новый снимок. Отказы: `NOT_FOUND` (нет клана), `VALIDATION_FAILED` с
+причиной `UNKNOWN_DIVISION`, `INVALID_STATE` с причиной `DIVISION_CONFLICT` и несовместимыми кодами в
+`ClanDivisionRefusal.CONFLICTS`, `COMMAND_EXPIRED`.
+
 ## Чат с приложением
 
 Каналы, ключи метаданных и аудитории — enum, имена которых и есть строки на проводе: `ChatChannel` (канал, который

@@ -14,6 +14,14 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.153.0, core 0.63.0: клан-дивизионы
+
+Аддитивно: хосту без клан-дивизионов ничего менять не нужно.
+
+- **Новое событие `ClanDivisionSnapshotEvent`** и **новая команда `ChangeClanDivisionsCommand`** (пакеты
+  `kafka.events.clan.division` и `kafka.commands.clan.division`); см. [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/).
+- api и core берутся вместе: core 0.63.0 регистрирует тип события, старый core его не публикует.
+
 ## nx-gs-adapter-api 0.152.0, nx-gs-gd-sync-core 0.20.0: каталог мест
 
 Дополнение: хосту без каталога мест менять ничего не нужно.
