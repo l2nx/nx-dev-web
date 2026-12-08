@@ -164,17 +164,21 @@ which divisions exist and who is in them. The host publishes `ClanDivisionSnapsh
 `ClanDivisionSnapshotEntry` per division with its `code` (UPPER_SNAKE, the identifier), localized `name`,
 `sortOrder`, its `parts` and its `clans`. A part (`ClanDivisionPart`) is the right to register for the division's
 sieges (`SIEGE`) or access to its bosses (`EPIC_BOSS`, `RAID_BOSS`, with the boss `npcId` when the host keeps a list
-per boss, `null` when one list covers them all). `clans` lists every clan holding at least one part, each with the
-parts it misses: an empty `missing` is a member, a non-empty one a partial clan. `complete = true` lists every division of the server, and the platform
-drops the ones missing from it; `complete = false` lists only some and drops none. Publish on change and on a
-heartbeat; consumers keep the newest `eventId`.
+per boss, `null` when one list covers them all). A part also names what it opens: `castleIds` on a `SIEGE` part (the
+castles whose sieges belong to the division), `npcIds` on a shared boss list (the bosses it covers); both are empty
+elsewhere and when there is nothing to name. Within its division a part is identified by its key
+(`ClanDivisionPartKey`: `type` + `npcId`). `clans` lists every clan holding at least one part, each with the keys of
+the parts it misses: an empty `missing` is a member, a non-empty one a partial clan. `complete = true` lists every
+division of the server, and the platform drops the ones missing from it; `complete = false` lists only some and drops
+none. Publish on change and on a heartbeat; consumers keep the newest `eventId`.
 
-`ChangeClanDivisionsCommand` asks the host to add a clan to the divisions in `add` and remove it from those in
-`remove`. The host checks every code and its own rules against the resulting set before it changes anything, replies
-with `ChangeClanDivisionsResult` (the clan's divisions after the change) and publishes a new snapshot. Adding a
-partial clan to its division writes the missing parts. Refusals:
-`NOT_FOUND` (no such clan), `VALIDATION_FAILED` with reason `UNKNOWN_DIVISION`, `INVALID_STATE` with reason
-`DIVISION_CONFLICT` and the conflicting codes under `ClanDivisionRefusal.CONFLICTS`, `COMMAND_EXPIRED`.
+`ChangeClanDivisionsCommand` asks the host to give a clan the parts in `add` and take the parts in `remove`, each a
+`ClanDivisionPartRef` (division `code` plus the part key): a whole division is every part the snapshot lists, a
+partial assign is some of them. The host checks only that every division and part exists before it changes anything;
+which combinations are allowed is the platform's policy, not the host's. It replies with `ChangeClanDivisionsResult`
+(every part the clan holds after the change) and publishes a new snapshot. Refusals: `NOT_FOUND` (no such clan),
+`VALIDATION_FAILED` with reason `UNKNOWN_DIVISION` or `UNKNOWN_PART` and the first offending reference under
+`ClanDivisionRefusal.PART`, `COMMAND_EXPIRED`.
 
 ## Chat with the app
 

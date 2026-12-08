@@ -14,6 +14,21 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.156.0: ссылки на части клан-дивизионов
+
+Ломающее для хоста с клан-дивизионами; хосту без них ничего менять не нужно.
+
+- **`ClanDivisionPartType` переехал** в пакет `domain.clan.division`: обновите импорт.
+- **У `ClanDivisionPart` появились `castleIds` и `npcIds`**: замки части `SIEGE` и боссы, которых покрывает общий
+  список боссов (`npcId = null`); у остальных частей списки пусты. **`ClanDivisionClan.missing` содержит
+  `ClanDivisionPartKey`** (`type` + `npcId`) вместо целых частей.
+- **`ChangeClanDivisionsCommand.add` / `remove` — списки `ClanDivisionPartRef`** (`code` дивизиона и ключ части) вместо
+  кодов дивизионов: применяйте ровно названные части. `ChangeClanDivisionsResult.divisionCodes` заменён на `parts` — все
+  части клана после изменения.
+- **На хосте нет правил сочетаний:** `DIVISION_CONFLICT` и `ClanDivisionRefusal.CONFLICTS` удалены. Хост проверяет
+  только существование: `UNKNOWN_DIVISION` или новый `UNKNOWN_PART`, оба `VALIDATION_FAILED`, с первой ошибочной ссылкой
+  в `ClanDivisionRefusal.PART`. См. [nx-gs-adapter-api](/ru/adapter/modules/nx-gs-adapter-api/).
+
 ## nx-gs-adapter-api 0.155.0: телепорт, каст, необязательный `appSession`
 
 Ломающее на уровне исходников для кода, который сам создаёт `CharacterRuntimeDto` или читает `AppSettings`; хосту,

@@ -14,6 +14,21 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.156.0: clan division part references
+
+Breaking for a host with clan divisions; a host without them needs no change.
+
+- **`ClanDivisionPartType` moved** to package `domain.clan.division`: update the import.
+- **`ClanDivisionPart` gets `castleIds` and `npcIds`**: the castles of a `SIEGE` part and the bosses a shared boss list
+  (`npcId = null`) covers; empty elsewhere. **`ClanDivisionClan.missing` holds `ClanDivisionPartKey`** (`type` +
+  `npcId`) instead of whole parts.
+- **`ChangeClanDivisionsCommand.add` / `remove` are lists of `ClanDivisionPartRef`** (division `code` plus part key)
+  instead of division codes: apply exactly the parts named. `ChangeClanDivisionsResult.divisionCodes` is replaced by
+  `parts`, every part the clan holds after the change.
+- **No combination rule on the host:** `DIVISION_CONFLICT` and `ClanDivisionRefusal.CONFLICTS` are removed. The host
+  checks only existence: `UNKNOWN_DIVISION` or the new `UNKNOWN_PART`, both `VALIDATION_FAILED`, with the first
+  offending reference under `ClanDivisionRefusal.PART`. See [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/#clan-divisions).
+
 ## nx-gs-adapter-api 0.155.0: teleport, cast, optional `appSession`
 
 Breaking at source for code that builds `CharacterRuntimeDto` or reads `AppSettings` itself; a host that only sends and
