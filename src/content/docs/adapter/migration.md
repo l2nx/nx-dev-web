@@ -14,6 +14,21 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.152.0, nx-gs-gd-sync-core 0.20.0: places catalog
+
+Additive: a host without a places catalog needs no change.
+
+- **New game data provider `LocationProvider`** (entity `location`, records `Location` in the package
+  `app.l2nx.gs.adapter.api.kafka.sync.gd.location`): the places of the world (lands, towns, hunting grounds, dungeon
+  floors, castles) with their tree, levels, marker, localized texts and polygon shape. Optional: a server without one
+  registers none. A host that implements it registers it in
+  `META-INF/services/app.l2nx.gs.adapter.api.spi.provider.LocationProvider` and returns `null` from `snapshot()` until
+  its data is loaded.
+- **No ids.** A place is identified by its `sourceKeys` and its parent by any key of the parent; the platform keeps
+  its own ids stable by matching the keys against the previous snapshot. The snapshot is the whole set of places: a
+  place missing from it is removed, and an empty collection deletes all of them, as for every game data provider.
+- Take the api and gd-sync together: gd-sync 0.20.0 publishes the entity, and an older gd-sync ignores the provider.
+
 ## nx-gs-adapter-api 0.150.1, core 0.62.1: clan composition, residence snapshots, clan log
 
 - **Breaking (source, binary and wire).** Clan sync carries the whole clan, and the castle snapshot carries its siege

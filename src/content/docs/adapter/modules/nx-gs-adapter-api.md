@@ -41,7 +41,7 @@ interfaces live in `app.l2nx.gs.adapter.api.spi.provider`.
 Game data providers: `ItemTemplateProvider`, `NpcTemplateProvider`, `SkillProvider`, `RecipeTemplateProvider`,
 `ArmorSetTemplateProvider`, `SoulCrystalProvider`, `ExperienceLevelProvider`, `ClassTemplateProvider`,
 `InstanceTemplateProvider`, `GearScoreRulesetProvider`, `ItemOptionProvider`, `AugmentationTargetGroupProvider`,
-`LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`.
+`LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`, `LocationProvider`.
 
 Until its data is loaded a provider returns `null` from `snapshot()`. An empty collection (an empty `Optional` for
 `GearScoreRulesetProvider`) means the catalog is empty, and the platform deletes every row of that entity for the
