@@ -14,6 +14,16 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.154.0: clan division parts
+
+Breaking for a host that publishes `ClanDivisionSnapshotEvent`; a host without clan divisions needs no change.
+
+- **`ClanDivisionSnapshotEntry.clanIds` is replaced** by `parts` (what the division is made of: `ClanDivisionPart`
+  with `type` `SIEGE`, `EPIC_BOSS` or `RAID_BOSS` and the boss `npcId` where the host keeps a list per boss) and
+  `clans` (`ClanDivisionClan`: every clan holding at least one part, with the parts it misses). List a clan that holds
+  only some parts too: an empty `missing` is a member. See [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/#clan-divisions).
+- Joining a division a clan holds partly must write the missing parts: `ChangeClanDivisionsCommand` repairs it.
+
 ## nx-gs-adapter-api 0.153.0, core 0.63.0: clan divisions
 
 Additive: a host without clan divisions needs no change.

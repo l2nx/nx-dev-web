@@ -140,13 +140,17 @@ with the same `idempotencyKey` answers the recorded result. The setting is
 A clan division is a group of clans of one server that share access to sieges, zones or bosses; the host decides
 which divisions exist and who is in them. The host publishes `ClanDivisionSnapshotEvent` (family `clan`): one
 `ClanDivisionSnapshotEntry` per division with its `code` (UPPER_SNAKE, the identifier), localized `name`,
-`sortOrder` and the full list of `clanIds`. `complete = true` lists every division of the server, and the platform
+`sortOrder`, its `parts` and its `clans`. A part (`ClanDivisionPart`) is the right to register for the division's
+sieges (`SIEGE`) or access to its bosses (`EPIC_BOSS`, `RAID_BOSS`, with the boss `npcId` when the host keeps a list
+per boss, `null` when one list covers them all). `clans` lists every clan holding at least one part, each with the
+parts it misses: an empty `missing` is a member, a non-empty one a partial clan. `complete = true` lists every division of the server, and the platform
 drops the ones missing from it; `complete = false` lists only some and drops none. Publish on change and on a
 heartbeat; consumers keep the newest `eventId`.
 
 `ChangeClanDivisionsCommand` asks the host to add a clan to the divisions in `add` and remove it from those in
 `remove`. The host checks every code and its own rules against the resulting set before it changes anything, replies
-with `ChangeClanDivisionsResult` (the clan's divisions after the change) and publishes a new snapshot. Refusals:
+with `ChangeClanDivisionsResult` (the clan's divisions after the change) and publishes a new snapshot. Adding a
+partial clan to its division writes the missing parts. Refusals:
 `NOT_FOUND` (no such clan), `VALIDATION_FAILED` with reason `UNKNOWN_DIVISION`, `INVALID_STATE` with reason
 `DIVISION_CONFLICT` and the conflicting codes under `ClanDivisionRefusal.CONFLICTS`, `COMMAND_EXPIRED`.
 
