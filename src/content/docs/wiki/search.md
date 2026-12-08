@@ -17,11 +17,11 @@ the wiki searches in each kind of entry.
 | Classes     | none: `#N` finds nothing | name in every language and the class token (`GLADIATOR`)                              |
 | Articles    | article id (UUID)        | title, summary, category and its parent category; not the article text                |
 | Raid bosses | NPC id                   | name                                                                                  |
-| Sieges      | castle id                | castle name and the name of the clan that owns the castle                             |
+| Sieges      | castle or fortress id    | castle or fortress name and the name of the clan that owns it                         |
 | Events      | none                     | name and event code                                                                   |
 
 - Raid bosses, sieges and events are searched in the event schedule: each category keeps its matching entries.
-- The schedule lists castle sieges only, without fortress and clan hall sieges.
+- The schedule lists castle and fortress sieges, without clan hall sieges.
 - An article matches by its title first, then by its summary, then by its category: on the same match strength a
   title match goes first.
 - Entries the server team hid from the wiki do not appear in search.
