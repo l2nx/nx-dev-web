@@ -14,6 +14,29 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.157.0, core 0.64.0: смерти и респаун NPC, снимки party и командного канала
+
+Ломающее для хоста, который публикует убийства или респаун боссов либо создаёт `CharacterSnapshot` с party или
+командным каналом. Берите api и core вместе: core 0.64.0 регистрирует новые типы событий, а старый core на новом api не
+публикует никаких событий.
+
+- **События `raid` заменены семейством `npc`** (пакет `kafka.events.npc`, см.
+  [nx-gs-adapter-api](/ru/adapter/modules/nx-gs-adapter-api/)). С этого релиза публикуйте только новые события.
+- **`RaidKillEvent` становится `NpcDeathEvent`:** `bossNpcId` → `npcTemplateId`, `instanceId` → `reflectionId`,
+  `lastHit` → `killerType` + `killer` / `killerNpcTemplateId`, `RaidActor` → `CharacterSnapshot` в
+  `NpcDeathParticipant` / `dropOwner`, `damageDealt` → `damage` (только урон, который игра засчитала для защиты лута),
+  `RaidDropItem` → `NpcDeathDrop` (`count` → `itemTemplateCount`); появилась позиция NPC `x`, `y`, `z`; `bossName`, `bossLevel` и `metadata` удалены.
+  `participants`, `dropOwner` и `drops` — `null`, если источник их не знает, пустые, если их нет.
+- **`BossRespawnSnapshotEvent` становится `NpcRespawnSnapshotEvent`:** `bosses` → `npcs` (обязателен), `npcId` →
+  `npcTemplateId`, строковые статусы в нижнем регистре → `NpcRespawnStatus` (`ALIVE`, `IN_COMBAT`, `DEAD`), `schedule`
+  (`RecurringSchedule`) → `respawn` (`NpcRespawnRule`: недельные слоты → строки RRULE в `schedule`, `jitterMinutes` →
+  `window`, респаун через время после смерти → `delay`); появилось `windowStartAt`; `level` и `metadata` удалены.
+  `WellKnownBossStatuses` удалён.
+- **`CharacterSnapshot.partyId` / `commandChannelId` становятся `party` / `commandChannel`**: `PartySnapshot`
+  (`partyId`, `leaderCharacterId`) и `CommandChannelSnapshot` (`commandChannelId`, `leaderCharacterId`). Id остаётся
+  UUID группы хоста; лидер — лидер группы в момент события, `null`, если неизвестен.
+- **`KillerType` находится в `domain.world`** и общий для обоих событий смерти; его константы не меняются.
+
 ## nx-gs-adapter-api 0.156.0: ссылки на части клан-дивизионов
 
 Ломающее для хоста с клан-дивизионами; хосту без них ничего менять не нужно.

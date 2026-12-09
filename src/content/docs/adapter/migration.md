@@ -14,6 +14,31 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.157.0, core 0.64.0: NPC deaths and respawns, party and command channel snapshots
+
+Breaking for a host that publishes boss kills or respawns, or builds `CharacterSnapshot` with a party or a command
+channel. Take the api and core together: core 0.64.0 registers the new event types, and an older core on the new api
+publishes no events at all.
+
+- **The `raid` events are replaced by the family `npc`** (package `kafka.events.npc`, see
+  [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/#npc-deaths-and-respawns)). Publish only the new events from
+  this release on.
+- **`RaidKillEvent` becomes `NpcDeathEvent`:** `bossNpcId` → `npcTemplateId`, `instanceId` → `reflectionId`,
+  `lastHit` → `killerType` + `killer` / `killerNpcTemplateId`, `RaidActor` → `CharacterSnapshot` in
+  `NpcDeathParticipant` / `dropOwner`, `damageDealt` → `damage` (only the damage the game counted toward
+  drop-protection), `RaidDropItem` → `NpcDeathDrop` (`count` → `itemTemplateCount`); the NPC position `x`, `y`, `z` is new; `bossName`, `bossLevel`
+  and `metadata` are removed. `participants`, `dropOwner` and `drops` are `null` when the source does not know them,
+  empty when there are none.
+- **`BossRespawnSnapshotEvent` becomes `NpcRespawnSnapshotEvent`:** `bosses` → `npcs` (required), `npcId` →
+  `npcTemplateId`, lowercase status strings → `NpcRespawnStatus` (`ALIVE`, `IN_COMBAT`, `DEAD`), `schedule`
+  (`RecurringSchedule`) → `respawn` (`NpcRespawnRule`: weekly slots → `schedule` RRULE lines, `jitterMinutes` →
+  `window`, a respawn after death → `delay`); `windowStartAt` is new; `level` and `metadata` are removed.
+  `WellKnownBossStatuses` is gone.
+- **`CharacterSnapshot.partyId` / `commandChannelId` become `party` / `commandChannel`**: `PartySnapshot` (`partyId`,
+  `leaderCharacterId`) and `CommandChannelSnapshot` (`commandChannelId`, `leaderCharacterId`). The id stays the host's
+  group UUID; the leader is the group's leader at the moment of the event, `null` when unknown.
+- **`KillerType` lives in `domain.world`** and is shared by both death events; its constants do not change.
+
 ## nx-gs-adapter-api 0.156.0: clan division part references
 
 Breaking for a host with clan divisions; a host without them needs no change.

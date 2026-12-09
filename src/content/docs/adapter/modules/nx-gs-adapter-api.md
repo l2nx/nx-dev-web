@@ -180,6 +180,27 @@ which combinations are allowed is the platform's policy, not the host's. It repl
 `VALIDATION_FAILED` with reason `UNKNOWN_DIVISION` or `UNKNOWN_PART` and the first offending reference under
 `ClanDivisionRefusal.PART`, `COMMAND_EXPIRED`.
 
+## NPC deaths and respawns
+
+The host reports NPC deaths and respawns in the family `npc`; which NPCs it reports (raid and epic bosses, for
+example) is its choice, and the NPC kind is never on the wire: the platform takes it from the NPC template.
+
+`NpcDeathEvent` is one death: `npcTemplateId`, the reflection and position, the killer (`killerType` with `killer` for
+a character, a pet or summon kill carrying its owner, or `killerNpcTemplateId` for an NPC; the constructor rejects any other pairing), `participants`,
+`dropOwner` and the rolled `drops` (`itemTemplateId`, `itemTemplateCount`, `enchantLevel`). Build it in the same death call that hands out the drop, from the same drop-protection
+result: `participants[].damage` is only the damage the game counted toward drop-protection (summons summed into their
+owner, `0` for a character that took part without counted damage), and `dropOwner` is the character the game gave the
+protection to; when a group got it, its party or command channel in `dropOwner` names the group. People are
+`CharacterSnapshot`s built at the moment of death. A source that cannot see a field sends `null` (unknown), never an
+empty list (none).
+
+`NpcRespawnSnapshotEvent` is the full respawn state of every NPC the host tracks, published on the host's own cadence:
+per NPC its `status` (`ALIVE`, `IN_COMBAT`, `DEAD`), its rule `respawn` and, only while `DEAD`, `nextRespawnAt` (the moment
+the game rolled) and `windowStartAt` (the start of the current window, only for a rule with a `window`). `NpcRespawnRule` holds exactly one of `delay`
+(after death, ISO-8601 such as `PT6H`) or `schedule` (RFC 5545 in UTC: `DTSTART:<UTC>Z` plus one or more `RRULE` lines,
+a union), and an optional `window`: the NPC comes back at a random moment in `[base, base + window]`. A host whose
+schedule slots carry different windows sends `respawn = null`.
+
 ## Chat with the app
 
 Channels, metadata keys and audiences are enums whose names are the wire strings: `ChatChannel` (a channel a build
