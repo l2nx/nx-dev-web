@@ -14,6 +14,31 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.158.0, core 0.65.0, db-migrations 0.10.0: results of a running session, auto hunt
+
+Breaking for a host that sets `result` on a session end or runs app sessions. Take api, core and db-migrations
+together, and only after the platform reads checkpoints: from this release the end carries the last block of a
+session, not the whole session.
+
+- **New event `SessionResultCheckpointEvent`** (family `character`, keyed by `characterId`): what a running session
+  accrued since its previous block, numbered by `sequence` from 1. Never send a block with no rows.
+- **`CharacterPresenceEvent` takes `resultSequence` and `resultActivity`.** `resultSequence` is required whenever you
+  set `result` (the constructor throws otherwise): the number of the end's own block: the numbers occupied so far + 1 (a block you
+  dropped or failed to send still occupies its number), or `1` if you send no checkpoints. `resultActivity` is the main activity of that block.
+- **Send the end with `result` even when nothing accrued since the last block** (empty sections): `result = null`
+  means the result is unknown.
+- **Cut client sessions yourself.** Every `NxAdapter.sessionResultCheckpointInterval()` (key
+  `l2nx.session.result.checkpoint-interval-seconds`, default 300) and on every change of
+  `ActivityType.primaryOf(<activities the character runs>)`, take the recorder's block, start it again from empty and
+  publish it as a checkpoint.
+- **App sessions:** override the new `default` `OfflineSessionHost.cutSessionResult(session)`; swap the session's
+  recorder for an empty one without hopping to the game thread. `takeSessionResult` now returns only what accrued
+  since the last cut. A host that does not override `cutSessionResult` keeps working with no checkpoints.
+- **`SessionResultExperience` takes `process`:** experience or SP that no `ExperienceSource` explains goes with
+  `source = null` and the raw token in `process`.
+- db-migrations adds the column `result_sequence` to `l2nx_offline_sessions` (changeset
+  `0023-offline-sessions-result-sequence`).
+
 ## nx-gs-adapter-api 0.157.0, core 0.64.0: NPC deaths and respawns, party and command channel snapshots
 
 Breaking for a host that publishes boss kills or respawns, or builds `CharacterSnapshot` with a party or a command

@@ -94,9 +94,18 @@ stone с группами, которые он принимает, и вероя
 перед `hostReady()`, чтобы зарезервировать их лимиты и споты. Каждая `OfflineSession` несёт `returnThresholdMs`, с
 которым начата. Типы сессий лежат в `app.l2nx.gs.adapter.api.spi.model.session`.
 
-`OfflineSessionHost.takeSessionResult` отдаёт движку то, что изменила сессия, для события её завершения. Вызывается
-один раз после каждого `removeFromWorld` и при штатной остановке для оставшейся открытой сессии; по умолчанию отвечает
-`null`. Восстановление возвращает сохранённый блок как `OfflineSession.getCarriedResult()`. `NxRuntimeSync`
+Результат сессии передаётся пронумерованными блоками. Пока сессия идёт, хост отрезает свой recorder каждые
+`NxAdapter.sessionResultCheckpointInterval()` (ключ `l2nx.session.result.checkpoint-interval-seconds`) и всякий раз,
+когда меняется `ActivityType.primaryOf` от активностей, которые ведёт персонаж; каждый блок, в котором что-то записано,
+уходит как `SessionResultCheckpointEvent` (`sequence` с 1). Событие завершения несёт последний блок с `resultSequence` и
+`resultActivity`, с пустыми секциями, если с последнего отреза ничего не накопилось: `result = null` означает, что
+результат неизвестен. Клиентские сессии хост режет сам; для сессии приложения движок вызывает
+`OfflineSessionHost.cutSessionResult` по интервалу (по умолчанию отвечает `null`: тогда checkpoints нет, и завершение
+несёт всю сессию). `OfflineSessionHost.takeSessionResult` отдаёт движку последний блок — то, что накопилось с последнего
+отреза, — для события завершения. Вызывается один раз после каждого `removeFromWorld` и при штатной остановке для
+оставшейся открытой сессии; по умолчанию отвечает `null`. Восстановление возвращает сохранённый блок как
+`OfflineSession.getCarriedResult()`. Опыт, который не объясняет ни один `ExperienceSource`, идёт в
+`SessionResultExperience` с `source = null` и сырым токеном в `process`. `NxRuntimeSync`
 (`ConnectContext.runtimeSync()`, `NxAdapter.runtimeSync()`) — шлюз старта runtime-синхронизации: хост вызывает
 `hostStarted()`, когда его старт опубликован.
 
@@ -145,6 +154,21 @@ email и IP запроса. Core проверяет его до вызова о�
 список заменяется целиком. Хост, который предлагает телепорт, публикует эту сущность: по её наличию платформа узнаёт,
 что сервер его поддерживает. Пока персонаж кастует, строка runtime `CharacterRuntimeDto` несёт `cast` (`CharacterCast`:
 `skillId`, `skillLevel`, `startedAt`, `endsAt`); если каста нет, значение `null`.
+
+## Автоохота
+
+Состояние автоохоты персонажа — сущность db-синхронизации `autohunt` в топике персонажа: `AutoHuntDbDto` с `active`,
+настройками `AutoHuntSettings` и необязательным `zoneCenter`; при каждом изменении заменяется целиком. Настройки
+называют понятия, а не переключатели одного клиента: `targetMode`, `rangePreset` и `respectfulHunting` обязательны,
+остальные понятия nullable, и `null` означает, что такой настройки на сервере нет (а не что она выключена). Словари
+`AutoHuntTargetMode`, `AutoHuntRangePreset` и `AutoHuntAoeMode` закрытые.
+
+`StartAutoHuntCommand`, `StopAutoHuntCommand` и `UpdateAutoHuntSettingsCommand` действуют на персонажа в мире так же, как
+собственный клиент игры. Start использует настройки, сохранённые у персонажа; Update несёт полные настройки и заменяет
+их. Start и Update отвечают `AutoHuntResult` с состоянием, которое подтвердила игра, после того как она его подтвердила;
+Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ничего не шло, и это успех. Отказ несёт
+`AutoHuntRefusalReason` под `AutoHuntRefusal.REASON` (`AutoHuntRefusal.FIELD` называет настройку при
+`SETTING_UNSUPPORTED` и `SETTING_OUT_OF_RANGE`). Хост без автоохоты отвечает `UNSUPPORTED_COMMAND`.
 
 ## Смена активного класса
 

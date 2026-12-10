@@ -14,6 +14,32 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.158.0, core 0.65.0, db-migrations 0.10.0: результаты сессии, пока она идёт, автоохота
+
+Ломающее для хоста, который задаёт `result` в конце сессии или запускает app-сессии. Берите api, core и db-migrations
+вместе и только после того, как платформа читает checkpoints: с этого релиза конец сессии несёт последний блок, а не
+всю сессию.
+
+- **Новое событие `SessionResultCheckpointEvent`** (семейство `character`, ключ `characterId`): то, что идущая сессия
+  накопила с предыдущего блока, с номером `sequence` от 1. Блок без строк не отправляйте.
+- **`CharacterPresenceEvent` принимает `resultSequence` и `resultActivity`.** `resultSequence` обязателен всякий раз,
+  когда задан `result` (иначе конструктор бросает исключение): номер собственного блока конца: на единицу больше последнего занятого номера (блок,
+  который вы отбросили или не смогли отправить, свой номер всё равно занимает), или `1`, если checkpoints вы не
+  отправляете. `resultActivity` — основная активность этого блока.
+- **Отправляйте конец с `result`, даже если с последнего блока ничего не накопилось** (пустые секции): `result = null`
+  означает, что результат неизвестен.
+- **Клиентские сессии режьте сами.** Каждые `NxAdapter.sessionResultCheckpointInterval()` (ключ
+  `l2nx.session.result.checkpoint-interval-seconds`, по умолчанию 300) и при каждой смене
+  `ActivityType.primaryOf(<активности, которые ведёт персонаж>)` забирайте блок recorder, начинайте его заново с пустого
+  и публикуйте как checkpoint.
+- **App-сессии:** переопределите новый `default`-метод `OfflineSessionHost.cutSessionResult(session)`; подменяйте
+  recorder сессии пустым, не переходя на игровой поток. `takeSessionResult` теперь возвращает только накопленное с
+  последнего отреза. Хост, который не переопределил `cutSessionResult`, продолжает работать без checkpoints.
+- **`SessionResultExperience` принимает `process`:** опыт или SP, которые не объясняет ни один `ExperienceSource`,
+  идут с `source = null` и сырым токеном в `process`.
+- db-migrations добавляет в `l2nx_offline_sessions` колонку `result_sequence` (changeset
+  `0023-offline-sessions-result-sequence`).
+
 ## nx-gs-adapter-api 0.157.0, core 0.64.0: смерти и респаун NPC, снимки party и командного канала
 
 Ломающее для хоста, который публикует убийства или респаун боссов либо создаёт `CharacterSnapshot` с party или

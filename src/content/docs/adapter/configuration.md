@@ -75,6 +75,14 @@ a batch that was not committed is delivered again after a restart: handlers must
 | `l2nx.commands.deferred-reply-max-ms` | ms     | `300000` | no       | Limit on a deferred reply: a handler that deferred its reply and never completed it gets `INTERNAL_ERROR`. Must exceed the longest legitimate deferred command on the server. `≥ 1`.                                                                                                                   |
 | `l2nx.commands.kafka.<property>`      | string | —        | no       | Passed as is to the Kafka consumer of commands as `<property>`. Defaults `max.poll.records=50` and `auto.offset.reset=earliest` can be overridden this way; `bootstrap.servers`, `client.id`, `group.id`, `enable.auto.commit`, `security.protocol` and `sasl.*` are pinned by the adapter and cannot. |
 
+### Session results
+
+What a session gains, spends and loses reaches the platform in blocks while the session runs, not only at its end.
+
+| Key                                               | Type | Default | Required | Meaning                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------- | ---- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `l2nx.session.result.checkpoint-interval-seconds` | s    | `300`   | no       | How often a running session sends what it accrued since its previous block. A block is also cut when the character's main activity changes (when it runs several, the main one is picked by a fixed precedence), so one block covers one activity. Shorter means a fresher view of a running session and more events. `≥ 60`. |
+
 ## nx-gs-db-sync-core
 
 The database sync engine (`l2nx.cdc-engine.*`). The defaults are sized for an items table of about 12 million rows.

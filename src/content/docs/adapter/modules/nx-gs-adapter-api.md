@@ -93,9 +93,18 @@ unavailable. `findOpen` (in memory) lists every open session of a type, those aw
 calls it right before `hostReady()` to reserve their limits and spots. Every `OfflineSession` carries the
 `returnThresholdMs` it started with. The session types live in `app.l2nx.gs.adapter.api.spi.model.session`.
 
-`OfflineSessionHost.takeSessionResult` gives the engine what a session changed, for its end event. It runs once after
-every `removeFromWorld` and at a graceful stop for a session left open; the default answers `null`. A restore hands
-the stored block back as `OfflineSession.getCarriedResult()`. `NxRuntimeSync` (`ConnectContext.runtimeSync()`,
+A session's result travels in numbered blocks. While a session runs, the host cuts its recorder every
+`NxAdapter.sessionResultCheckpointInterval()` (key `l2nx.session.result.checkpoint-interval-seconds`) and whenever
+`ActivityType.primaryOf` of the character's running activities changes, and each block that records something goes
+out as a `SessionResultCheckpointEvent` (`sequence` from 1). The end event carries the last block with
+`resultSequence` and `resultActivity`, with empty sections when nothing accrued since the last cut: `result = null`
+means the result is unknown. A host cuts its client sessions itself; for an app session the engine calls
+`OfflineSessionHost.cutSessionResult` on the interval (the default answers `null`, which means no checkpoints and an
+end that carries the whole session). `OfflineSessionHost.takeSessionResult` gives the engine the last block, what
+accrued since the last cut, for the end event. It runs once after every `removeFromWorld` and at a graceful stop for
+a session left open; the default answers `null`. A restore hands the stored block back as
+`OfflineSession.getCarriedResult()`. Experience that no `ExperienceSource` explains goes in
+`SessionResultExperience` with `source = null` and the raw token in `process`. `NxRuntimeSync` (`ConnectContext.runtimeSync()`,
 `NxAdapter.runtimeSync()`) is the runtime sync start gate: the host calls `hostStarted()` once its start is published.
 
 `NxAppSessions.check(characterId, spotPool, spotId)` is the check mode of a start: it runs the adapter's own start
@@ -146,6 +155,21 @@ Two data flows go with the commands. The host publishes the character's saved po
 wholesale on every change. A host that offers teleport publishes this entity; its presence is how the platform knows
 the server supports it. While the character casts, the runtime row of `CharacterRuntimeDto` carries `cast`
 (`CharacterCast`: `skillId`, `skillLevel`, `startedAt`, `endsAt`); it is `null` when the character casts nothing.
+
+## Auto hunt
+
+The character's auto hunt state is the db sync entity `autohunt` on the character topic: `AutoHuntDbDto` with
+`active`, the `AutoHuntSettings` and an optional `zoneCenter`, replaced as a whole on every change. The settings name
+concepts, not one client's switches: `targetMode`, `rangePreset` and `respectfulHunting` are required, every other
+concept is nullable, and `null` means the server has no such setting (not that it is off). The vocabularies
+`AutoHuntTargetMode`, `AutoHuntRangePreset` and `AutoHuntAoeMode` are closed.
+
+`StartAutoHuntCommand`, `StopAutoHuntCommand` and `UpdateAutoHuntSettingsCommand` act on a character in the world the
+way the game's own client does. Start uses the settings stored with the character; Update carries the complete
+settings and replaces them. Start and Update reply `AutoHuntResult` with the state the game confirmed, once it did;
+Stop replies `StopAutoHuntResult`, with `stopped = false` when nothing was running, which is a success. A refusal
+carries an `AutoHuntRefusalReason` under `AutoHuntRefusal.REASON` (`AutoHuntRefusal.FIELD` names the setting for
+`SETTING_UNSUPPORTED` and `SETTING_OUT_OF_RANGE`). A host without auto hunt answers `UNSUPPORTED_COMMAND`.
 
 ## Changing the active class
 
