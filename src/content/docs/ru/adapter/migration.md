@@ -14,6 +14,25 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.159.1, core 0.66.1: заточка предметов, `NO_HEADLESS_SESSION`
+
+Breaking на уровне исходников для кода, который собирает `CharacterSettings`, и на уровне wire для хоста, который
+отправляет или читает отказ `NOT_IN_GAME` у телепорта и автоохоты. Новые команды аддитивны: хост без заточки отвечает на
+них `UNSUPPORTED_COMMAND`.
+
+- **`NOT_IN_GAME` переименован в `NO_HEADLESS_SESSION`** в `TeleportRefusalReason` и `AutoHuntRefusalReason`, без
+  deprecated-копии. Headless-хост отправляет новый токен; код, который сравнивает со старой константой, перестанет
+  компилироваться, а потребитель причины от старого хоста видит `NOT_IN_GAME`, пока тот не обновится.
+- **`CharacterSettings` получает третий параметр конструктора `itemEnchant`** (`ItemEnchantSettings`, nullable: `null`
+  от хоста, чей адаптер старше группы, читается как «заточки на этом сервере нет»). Код, вызывающий конструктор,
+  добавляет аргумент или переходит на builder, у которого появился `itemEnchant(...)`. Хост, сам публикующий снимок,
+  заполняет группу; читающий её проверяет на `null`.
+- **Новые команды `EnchantItemCommand` и `ListEnchantTargetsCommand`**, их результаты и словарь отказов
+  `EnchantItemRefusalReason`; см. [nx-gs-adapter-api](/ru/adapter/modules/nx-gs-adapter-api/#заточка-предмета).
+- **Новая настройка приложения `app.character.item-enchant.enabled`** (по умолчанию `false`); см.
+  [конфигурацию](/ru/adapter/configuration/#файл-настроек-приложения). В шаблон `l2nx-app.properties` адаптера добавлен ключ:
+  добавьте его в свою копию.
+
 ## nx-gs-adapter-api 0.158.0, core 0.65.0, db-migrations 0.10.0: результаты сессии, пока она идёт, автоохота
 
 Ломающее для хоста, который задаёт `result` в конце сессии или запускает app-сессии. Берите api, core и db-migrations

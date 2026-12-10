@@ -14,6 +14,25 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.159.1, core 0.66.1: item enchant, `NO_HEADLESS_SESSION`
+
+Breaking at source for code that builds `CharacterSettings`, and on the wire for a host that sends or reads the teleport
+and auto hunt refusal `NOT_IN_GAME`. The new commands are additive: a host without item enchant answers them
+`UNSUPPORTED_COMMAND`.
+
+- **`NOT_IN_GAME` is renamed `NO_HEADLESS_SESSION`** in `TeleportRefusalReason` and `AutoHuntRefusalReason`, with no
+  deprecated copy. A headless host sends the new token; code that matches the old constant name fails to compile, and a
+  consumer that reads the reason from an older host meets `NOT_IN_GAME` until that host updates.
+- **`CharacterSettings` takes a third constructor parameter `itemEnchant`** (`ItemEnchantSettings`, nullable: `null`
+  from a host whose adapter predates the group, read as no item enchant on this server). Code that calls the
+  constructor adds the argument or switches to the builder, which gets `itemEnchant(...)`. A host that publishes the
+  snapshot itself fills the group; one that reads it checks for `null`.
+- **New commands `EnchantItemCommand` and `ListEnchantTargetsCommand`**, their results and the refusal vocabulary
+  `EnchantItemRefusalReason`; see [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/#enchanting-an-item).
+- **New app setting `app.character.item-enchant.enabled`** (default `false`); see
+  [configuration](/adapter/configuration/#app-settings-file). The adapter's own `l2nx-app.properties` template gets the
+  key: add it to a copy you maintain.
+
 ## nx-gs-adapter-api 0.158.0, core 0.65.0, db-migrations 0.10.0: results of a running session, auto hunt
 
 Breaking for a host that sets `result` on a session end or runs app sessions. Take api, core and db-migrations

@@ -181,6 +181,32 @@ without placing it in the world, runs its engine's own class switch, stores the 
 with the same `idempotencyKey` answers the recorded result. The setting is
 `AppRules.character().classChange().enabled()` (key `app.character.class-change.enabled`, off by default).
 
+## Enchanting an item
+
+`EnchantItemCommand` asks the host to make one enchant attempt on an item of a character out of the game with an enchant
+scroll and, optionally, an enchant support item. The command names the item (`itemId`, `itemTemplateId`,
+`expectedEnchantLevel`), the scroll (`scrollItemId`, `scrollItemTemplateId`) and, as a pair, the support item; the host
+runs its engine's own enchant check and roll, stores the character and replies with `EnchantItemResult`: `success`, on a
+failure the `failureOutcome` (`EnchantFailureOutcome`: `DESTROY`, `RESET`, `DECREASE`, `RETAIN`), `previousEnchantLevel`
+and the new `enchantLevel` (`null` when the item is gone), the `received` items (`ReceivedItem`, e.g. crystals) and the
+changed rows in `items` and `deletedItemIds`, so the platform shows the item at once. An item that is not what the
+command names is refused with `ITEM_CHANGED` before anything is spent. A retry with the same `idempotencyKey` answers
+the recorded result; when the outcome cannot be determined the reply is `OUTCOME_UNKNOWN`, and the command is never
+sent again. The command carries `ownerVerified` (`OwnerVerified`); an item with a device-bound lock is refused with
+`ITEM_LOCKED` without it.
+
+`ListEnchantTargetsCommand` answers which items the chosen scroll (and support item) can enchant now:
+`ListEnchantTargetsResult` holds the `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`), the
+`failureOutcome` and the `targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel` and the
+`successChancePercent` the engine would use). `scrollType`, `failureOutcome` and `successChancePercent` are `null` when
+the host does not disclose them before an attempt.
+
+A refusal carries an `EnchantItemRefusalReason` under `EnchantItemRefusal.REASON`. A character in the game or in an app
+session is refused with `CHARACTER_ONLINE` (a headless host answers `NO_HEADLESS_SESSION` when the character has no
+headless session). The setting is `AppRules.character().itemEnchant().enabled()` (key
+`app.character.item-enchant.enabled`, off by default; `FEATURE_DISABLED`). A host without item enchant answers
+`UNSUPPORTED_COMMAND`.
+
 ## Clan divisions
 
 A clan division is a group of clans of one server that share access to sieges, zones or bosses; the host decides

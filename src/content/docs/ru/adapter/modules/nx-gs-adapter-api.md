@@ -180,6 +180,29 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 результатом. Настройка — `AppRules.character().classChange().enabled()` (ключ `app.character.class-change.enabled`,
 по умолчанию выключен).
 
+## Заточка предмета
+
+`EnchantItemCommand` просит хост сделать одну попытку заточки предмета персонажа вне игры свитком заточки и, по желанию,
+улучшающим камнем. Команда называет предмет (`itemId`, `itemTemplateId`, `expectedEnchantLevel`), свиток
+(`scrollItemId`, `scrollItemTemplateId`) и, парой, улучшающий камень; хост выполняет проверку и бросок собственной
+заточки движка, сохраняет персонажа и отвечает `EnchantItemResult`: `success`, при неудаче `failureOutcome`
+(`EnchantFailureOutcome`: `DESTROY`, `RESET`, `DECREASE`, `RETAIN`), `previousEnchantLevel` и новый `enchantLevel`
+(`null`, если предмета больше нет), полученные `received` (`ReceivedItem`, например кристаллы) и изменённые строки в
+`items` и `deletedItemIds`, чтобы платформа сразу показала предмет. Предмет, не совпадающий с названным в команде,
+отклоняется как `ITEM_CHANGED` до того, как что-либо потрачено. Повтор с тем же `idempotencyKey` отвечает записанным
+результатом; если исход определить нельзя, ответ `OUTCOME_UNKNOWN`, и команду больше не отправляют. Команда несёт
+`ownerVerified` (`OwnerVerified`); предмет с привязкой к устройству без него получает отказ `ITEM_LOCKED`.
+
+`ListEnchantTargetsCommand` отвечает, какие предметы выбранный свиток (и улучшающий камень) может заточить сейчас:
+`ListEnchantTargetsResult` содержит `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`), `failureOutcome` и
+`targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel` и `successChancePercent`, который применил бы
+движок). `scrollType`, `failureOutcome` и `successChancePercent` равны `null`, если хост не раскрывает их до попытки.
+
+Отказ несёт `EnchantItemRefusalReason` под `EnchantItemRefusal.REASON`. Персонаж в игре или в сессии приложения получает
+`CHARACTER_ONLINE` (headless-хост отвечает `NO_HEADLESS_SESSION`, если у персонажа нет headless-сессии). Настройка —
+`AppRules.character().itemEnchant().enabled()` (ключ `app.character.item-enchant.enabled`, по умолчанию выключен;
+`FEATURE_DISABLED`). Хост без заточки отвечает `UNSUPPORTED_COMMAND`.
+
 ## Клан-дивизионы
 
 Клан-дивизион — группа кланов одного сервера с общим допуском к осадам, зонам или боссам; какие дивизионы есть и кто в
