@@ -186,6 +186,7 @@
             "required": false,
             "schema": {
               "default": 20,
+              "maximum": 50,
               "minimum": 1,
               "type": "integer"
             }
