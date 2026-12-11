@@ -34,4 +34,8 @@ over the last 30 days:
 - items, skills, NPCs and classes count views on the server you are browsing;
 - articles count views of the article itself.
 
+The item, skill and NPC lists use popularity without a query too: when there is no search text and no explicit sort,
+they go by views on the server over the last 30 completed days, most viewed first; entries with equal views follow
+the id. A search query or an explicit sort overrides this order. The class list keeps the class tree order.
+
 The event schedule has no popularity: its entries follow the match strength only.
