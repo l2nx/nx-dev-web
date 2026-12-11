@@ -14,6 +14,20 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## db-migrations 0.10.1, db-migrator-liquibase5 0.2.3: `result_sequence` added by hand is accepted
+
+Take both together. db-migrations 0.10.1 adds `sqlCheck` preconditions, which only db-migrator-liquibase5 0.2.3
+allows: with an older migrator the schema migration fails at start and names the changeset.
+
+- **The `l2nx_offline_sessions.result_sequence` column may already exist.** A host that took core 0.65.0 without
+  db-migrations 0.10.0 fails every session close on the missing column; an operator can add it by hand at once
+  (`ALTER TABLE l2nx_offline_sessions ADD COLUMN result_sequence INT NULL, ADD CONSTRAINT
+  ck_l2nx_offline_sessions_result_sequence CHECK (result_sequence >= 1)`), and the next start marks the changeset run.
+- **On PostgreSQL the changeset is `0024-offline-sessions-result-sequence-postgresql`**; `0023` now applies to MariaDB
+  and MySQL only.
+- **db-migrator-liquibase5 no longer brings `nx-gs-adapter-api`.** Declare api yourself at the version of your
+  `nx-gs-adapter-core` (a host implementing any SPI already does).
+
 ## nx-gs-adapter-api 0.159.1, core 0.66.1: item enchant, `NO_HEADLESS_SESSION`
 
 Breaking at source for code that builds `CharacterSettings`, and on the wire for a host that sends or reads the teleport

@@ -26,6 +26,8 @@ app.l2nx:nx-gs-db-migrator-liquibase5
 ## Что предоставляет хост
 
 - `org.liquibase:liquibase-core` 5.x в classpath. Адаптер не поставляет Liquibase в своём составе.
+- `nx-gs-adapter-api` той версии, что и `nx-gs-adapter-core` хоста. Мигратор его не приносит, поэтому никогда не
+  сдвигает версию api у хоста.
 - `JdbcConnectionSource`, которым пользуется остальной адаптер. Его пользователю базы нужны права на запись и DDL
   для таблиц `l2nx_*` и `CREATE` в схеме.
 

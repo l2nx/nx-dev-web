@@ -25,6 +25,8 @@ does not need it.
 ## What the host provides
 
 - `org.liquibase:liquibase-core` 5.x on the classpath. The adapter does not bundle Liquibase.
+- `nx-gs-adapter-api` at the version of the host's `nx-gs-adapter-core`. The migrator does not bring it, so it never
+  moves the host's api version.
 - The `JdbcConnectionSource` the rest of the adapter uses. Its database user needs write and DDL rights on the
   `l2nx_*` tables and `CREATE` in the schema.
 

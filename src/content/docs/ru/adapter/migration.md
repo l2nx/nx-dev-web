@@ -14,6 +14,21 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## db-migrations 0.10.1, db-migrator-liquibase5 0.2.3: `result_sequence`, добавленная руками, принимается
+
+Берите оба вместе. db-migrations 0.10.1 добавляет preconditions `sqlCheck`, которые разрешает только
+db-migrator-liquibase5 0.2.3: со старым migrator миграция схемы падает при старте и называет changeset.
+
+- **Колонка `l2nx_offline_sessions.result_sequence` может уже существовать.** У хоста, взявшего core 0.65.0 без
+  db-migrations 0.10.0, каждое закрытие сессии падает на отсутствующей колонке; оператор может сразу добавить её руками
+  (`ALTER TABLE l2nx_offline_sessions ADD COLUMN result_sequence INT NULL, ADD CONSTRAINT
+  ck_l2nx_offline_sessions_result_sequence CHECK (result_sequence >= 1)`), и следующий старт пометит changeset
+  выполненным.
+- **На PostgreSQL changeset называется `0024-offline-sessions-result-sequence-postgresql`**; `0023` теперь только для
+  MariaDB и MySQL.
+- **db-migrator-liquibase5 больше не приносит `nx-gs-adapter-api`.** Объявите api сами, той же версии, что и ваш
+  `nx-gs-adapter-core` (хост, реализующий любой SPI, уже это делает).
+
 ## nx-gs-adapter-api 0.159.1, core 0.66.1: заточка предметов, `NO_HEADLESS_SESSION`
 
 Breaking на уровне исходников для кода, который собирает `CharacterSettings`, и на уровне wire для хоста, который
