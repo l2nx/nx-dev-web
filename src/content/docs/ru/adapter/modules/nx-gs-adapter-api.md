@@ -41,7 +41,8 @@ Java 8. Тег релиза `api/vX.Y.Z`. Версии — на
 Провайдеры игровых данных: `ItemTemplateProvider`, `NpcTemplateProvider`, `SkillProvider`, `RecipeTemplateProvider`,
 `ArmorSetTemplateProvider`, `SoulCrystalProvider`, `ExperienceLevelProvider`, `ClassTemplateProvider`,
 `InstanceTemplateProvider`, `GearScoreRulesetProvider`, `ItemOptionProvider`, `AugmentationTargetGroupProvider`,
-`LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`, `LocationProvider`.
+`LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`, `LocationProvider`,
+`EnchantScrollProvider`, `EnchantSupportItemProvider`.
 
 Пока данные не загружены, провайдер возвращает `null` из `snapshot()`. Пустая коллекция (пустой `Optional` у
 `GearScoreRulesetProvider`) значит, что каталог пуст, и платформа удаляет все строки этой сущности для сервера.
@@ -58,6 +59,11 @@ Java 8. Тег релиза `api/vX.Y.Z`. Версии — на
 (у опций аугментации и заточки одно пространство id), группы шаблонов предметов с одинаковым роллом и каждый life
 stone с группами, которые он принимает, и вероятностью каждой опции по слотам. Эти вероятности сервер считает своим же
 кодом ролла; платформа хранит их как есть.
+
+Два провайдера заточки описывают реестр заточки сервера: каждый предмет, который движок принимает в окне заточки как
+свиток заточки или предмет поддержки заточки, с типом предмета и грейдом, которые он точит, и уровнями заточки, которые
+он принимает. Тот же реестр задаёт шаблону предмета подтип заточки: `ItemTemplate.etcItemType` предмета из реестра —
+это `etcItemType()` его записи, а материал заточки вне реестра отправляется как `SCROLL` или `NONE`.
 
 `GameSettingsProvider` отдаёт конфигурацию движка в том виде, в каком движок её применяет (пределы заточки, лимиты
 атрибутов, сборы почты, сбор офлайн-режима частного магазина, лимиты рыбалки), чтобы платформа знала правила сервера.
@@ -84,7 +90,7 @@ stone с группами, которые он принимает, и вероя
 `NxAppRules`: его `current()` возвращает неизменяемый снимок `AppRules`; `ConnectContext.appRules()` и
 `CommandContext.appRules()` дают тот же экземпляр. `AppRules` сгруппирован как ключи: `appSession()` (общие правила
 сессий и группы `fishing()`, `trade()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()`
-(`revive()`, `classChange()`) и `chat()`; хост проверяет группу того, что запускает, например
+(`revive()`, `classChange()`, `itemEnchant()`), `chat()` и `mail()` (`sendFee()`, `acceptFee()`); хост проверяет группу того, что запускает, например
 `appSession().fishing().enabled()`. `NxAppSessions` даёт хосту три чтения для правил старта: открытые
 сессии пользователя (`findOpenByUser`, в памяти) для проверки «одна сессия на аккаунт», последнюю начатую
 сессию пользователя (`findLastStartedByUser`, чтение из базы) для кулдауна старта рыбалки и последнюю
@@ -193,8 +199,8 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 результатом; если исход определить нельзя, ответ `OUTCOME_UNKNOWN`, и команду больше не отправляют. Команда несёт
 `ownerVerified` (`OwnerVerified`); предмет с привязкой к устройству без него получает отказ `ITEM_LOCKED`.
 
-`ListEnchantTargetsCommand` отвечает, какие предметы выбранный свиток (и улучшающий камень) может заточить сейчас:
-`ListEnchantTargetsResult` содержит `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`), `failureOutcome` и
+`CheckEnchantItemCommand` отвечает, какие предметы выбранный свиток (и улучшающий камень) может заточить сейчас:
+`CheckEnchantItemResult` содержит `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`, `CURSED`), `failureOutcome` и
 `targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel` и `successChancePercent`, который применил бы
 движок). `scrollType`, `failureOutcome` и `successChancePercent` равны `null`, если хост не раскрывает их до попытки.
 
@@ -202,6 +208,26 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 `CHARACTER_ONLINE` (headless-хост отвечает `NO_HEADLESS_SESSION`, если у персонажа нет headless-сессии). Настройка —
 `AppRules.character().itemEnchant().enabled()` (ключ `app.character.item-enchant.enabled`, по умолчанию выключен;
 `FEATURE_DISABLED`). Хост без заточки отвечает `UNSUPPORTED_COMMAND`.
+
+### Комиссия за команды из приложения
+
+Сервер может брать предмет за действие из приложения: `AppRules.character().itemEnchant().attemptFee()` — за каждую
+попытку заточки, `AppRules.mail().sendFee()` — за каждое письмо, которое отправляет `SendPlayerMailCommand`,
+`AppRules.mail().acceptFee()` — за каждый `AcceptMailCommand`. Каждая комиссия — `FeeRules`: `enabled()`,
+`itemTemplateId()` и `itemTemplateCount()`, оба заданы, когда комиссия включена (ключи `<префикс>-fee.*` в
+[файле настроек приложения](/ru/adapter/configuration/#файл-настроек-приложения), по умолчанию выключены). Хост берёт комиссию
+внутри команды, в одной единице работы с действием и его receipt, поэтому повтор или падение никогда не
+списывают дважды, а отклонённая команда ничего не берёт. Проверяйте комиссию вместе с тем, что команда сама берёт из
+того же предмета (свиток заточки, вложенная адена, наложенный платёж), и отказывайте с `INSUFFICIENT_FEE` до того,
+как что-то взято, с extensions `itemTemplateId` и `itemTemplateCount` (комиссия, которую запросила команда; ключи —
+константы `EnchantItemRefusal`, `SendPlayerMailRefusal` и `AcceptMailRefusal`); попытка заточки платит при любом
+исходе. Адаптер не знает шаблонов предметов, поэтому предмет комиссии проверяет хост: неизвестный ему предмет или предмет,
+который не складывается в стопку, — ошибка конфигурации. Пишите её в лог один раз на версию правил и отказывайте в
+команде, которая берёт комиссию, с `FEATURE_DISABLED`; никогда не выполняйте её без комиссии.
+Комиссия — только приложения: действия игрового клиента и системная почта (`SendMailCommand`) её не платят, а
+нативная плата игры за почту в адене (не комиссия приложения) остаётся как есть. Снимок настроек несёт комиссии как `FeeSettings`
+(`character.itemEnchant.attemptFee`, `mail.sendFee`, `mail.acceptFee`), поэтому приложение показывает цену до
+действия игрока.
 
 ## Клан-дивизионы
 

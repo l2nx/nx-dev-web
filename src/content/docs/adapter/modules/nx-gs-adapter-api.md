@@ -41,7 +41,8 @@ interfaces live in `app.l2nx.gs.adapter.api.spi.provider`.
 Game data providers: `ItemTemplateProvider`, `NpcTemplateProvider`, `SkillProvider`, `RecipeTemplateProvider`,
 `ArmorSetTemplateProvider`, `SoulCrystalProvider`, `ExperienceLevelProvider`, `ClassTemplateProvider`,
 `InstanceTemplateProvider`, `GearScoreRulesetProvider`, `ItemOptionProvider`, `AugmentationTargetGroupProvider`,
-`LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`, `LocationProvider`.
+`LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`, `LocationProvider`,
+`EnchantScrollProvider`, `EnchantSupportItemProvider`.
 
 Until its data is loaded a provider returns `null` from `snapshot()`. An empty collection (an empty `Optional` for
 `GearScoreRulesetProvider`) means the catalog is empty, and the platform deletes every row of that entity for the
@@ -59,6 +60,11 @@ The three augmentation providers describe the catalog the server rolls from: eve
 (augmentation and enchant options share one id space), the groups of item templates that roll the same way, and each
 life stone with the groups it accepts and the probability of every option per slot. The server computes those
 probabilities with its own roll code; the platform stores them as they are.
+
+The two enchant providers describe the enchant registry of the server: every item the engine accepts in the enchant
+window as an enchant scroll or an enchant support item, with the item type and grade it enchants and the enchant levels
+it accepts. The same registry gives an item template its enchant subtype: `ItemTemplate.etcItemType` of a registry
+item is `etcItemType()` of its record, and enchant material outside the registry is sent as `SCROLL` or `NONE`.
 
 `GameSettingsProvider` gives the engine configuration as the engine applies it (enchant caps, attribute limits, mail
 fees, the offline private store fee, the fishing limits), so the platform knows the server's rules. The adapter calls it
@@ -83,7 +89,7 @@ rules come from the [app settings file](/adapter/configuration/#app-settings-fil
 `current()` returns an immutable `AppRules` snapshot; `ConnectContext.appRules()` and `CommandContext.appRules()` give
 the same instance. `AppRules` is grouped like the keys: `appSession()` (shared session rules and the groups
 `fishing()`, `trade()`, `phantom()`, `restore()`, `shutdown()`, `history()`), `character()` (`revive()`,
-`classChange()`) and `chat()`; a host checks the group of what it runs, for example
+`classChange()`, `itemEnchant()`), `chat()` and `mail()` (`sendFee()`, `acceptFee()`); a host checks the group of what it runs, for example
 `appSession().fishing().enabled()`. `NxAppSessions` gives the host three reads for its start rules: the open sessions of a user
 (`findOpenByUser`, in memory) for the one-session-per-account check, the latest started session of a
 user (`findLastStartedByUser`, a database read) for the fishing start cooldown, and the latest
@@ -195,8 +201,8 @@ the recorded result; when the outcome cannot be determined the reply is `OUTCOME
 sent again. The command carries `ownerVerified` (`OwnerVerified`); an item with a device-bound lock is refused with
 `ITEM_LOCKED` without it.
 
-`ListEnchantTargetsCommand` answers which items the chosen scroll (and support item) can enchant now:
-`ListEnchantTargetsResult` holds the `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`), the
+`CheckEnchantItemCommand` answers which items the chosen scroll (and support item) can enchant now:
+`CheckEnchantItemResult` holds the `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`, `CURSED`), the
 `failureOutcome` and the `targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel` and the
 `successChancePercent` the engine would use). `scrollType`, `failureOutcome` and `successChancePercent` are `null` when
 the host does not disclose them before an attempt.
@@ -206,6 +212,25 @@ session is refused with `CHARACTER_ONLINE` (a headless host answers `NO_HEADLESS
 headless session). The setting is `AppRules.character().itemEnchant().enabled()` (key
 `app.character.item-enchant.enabled`, off by default; `FEATURE_DISABLED`). A host without item enchant answers
 `UNSUPPORTED_COMMAND`.
+
+### Fees of app commands
+
+A server may charge an item for an action from the app: `AppRules.character().itemEnchant().attemptFee()` for every
+enchant attempt, `AppRules.mail().sendFee()` for every mail `SendPlayerMailCommand` sends and
+`AppRules.mail().acceptFee()` for every `AcceptMailCommand`. Each is a `FeeRules`: `enabled()`, `itemTemplateId()` and
+`itemTemplateCount()`, both set whenever the fee is enabled (keys `<prefix>-fee.*` in the
+[app settings file](/adapter/configuration/#app-settings-file), off by default). The host takes the fee inside the
+command, in the same unit of work as the action and its command receipt, so a retry or a crash never charges twice
+and a refused command takes nothing. Check the fee together with what the command itself takes of the same item (the
+enchant scroll, the attached adena, the cash on delivery) and refuse with `INSUFFICIENT_FEE` before anything is
+taken, with the extensions `itemTemplateId` and `itemTemplateCount` (the fee the command asked for; the keys are
+constants of `EnchantItemRefusal`, `SendPlayerMailRefusal` and `AcceptMailRefusal`); an enchant attempt pays its fee
+whatever its outcome. The adapter does not know item templates, so validating the fee item is the host's: an item it
+does not know or that is not stackable is a configuration error. Log it once per rules version and refuse the paid
+command with `FEATURE_DISABLED`; never run it without the fee. The fee is the app's own: the
+game client's actions and system mail (`SendMailCommand`) pay none, and the game's own mail fee in adena stays as it is.
+The settings snapshot carries the fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `mail.sendFee`,
+`mail.acceptFee`), so the app shows the price before the player acts.
 
 ## Clan divisions
 

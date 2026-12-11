@@ -14,6 +14,72 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.160.0, nx-gs-gd-sync-core 0.21.0, core 0.67.0: enchant registry, `ItemType`, enchant subtypes, fees of app commands
+
+Breaking at source and binary level for code that imports `ItemClass`, `EnchantScrollType` or `EnchantFailureOutcome`,
+and on the wire for the enchant item subtypes, and at source level for code that uses `WellKnownSendPlayerMailReasons`,
+`WellKnownAcceptMailReasons` or `WellKnownReadMailReasons` (the mail refusal tokens on the wire stay) or imports
+`PlayerMailItem`. The new providers are additive. Take the api and gd-sync together: gd-sync 0.21.0
+publishes the new entities, and an older gd-sync ignores the providers.
+
+- **`ItemClass` is renamed `ItemType`** (`domain.item`), with the same constants `WEAPON`, `ARMOR`, `ETC` and no
+  deprecated copy. `ItemTemplate.type` is an `ItemType`. Fix the imports and the type name.
+- **`EnchantScrollType` and `EnchantFailureOutcome` move to `domain.item`** from
+  `kafka.commands.item.enchant.model`. Fix the imports. `EnchantScrollType` gains `CURSED` (a success lowers the
+  enchant level by one); a host without such scrolls never sends it.
+- **`ListEnchantTargetsCommand` / `ListEnchantTargetsResult` are renamed `CheckEnchantItemCommand` /
+  `CheckEnchantItemResult`**, fields unchanged; the wire type is the class name, so rename your handler registration.
+- **New game data providers `EnchantScrollProvider` and `EnchantSupportItemProvider`** (entities `enchantscroll` and
+  `enchantsupportitem`, records `EnchantScroll` and `EnchantSupportItem` in the package
+  `app.l2nx.gs.adapter.api.kafka.sync.gd.enchant`): the enchant scrolls and enchant support items your engine accepts
+  in the enchant window, with the item type and grade each enchants, the enchant levels it accepts and, for a scroll,
+  its type, failure outcome and step. Register them in
+  `META-INF/services/app.l2nx.gs.adapter.api.spi.provider.EnchantScrollProvider` and
+  `META-INF/services/app.l2nx.gs.adapter.api.spi.provider.EnchantSupportItemProvider`; return `null` from `snapshot()`
+  until the registry is loaded. Build each record on its own and skip one the constructor rejects with a log line.
+- **New `EtcItemType` constants `ENCHANT_SCROLL_WEAPON`, `ENCHANT_SCROLL_ARMOR`, `ENCHANT_SUPPORT_ITEM_WEAPON`,
+  `ENCHANT_SUPPORT_ITEM_ARMOR`.** They replace the engine's enchant tokens. The eight old constants
+  (`SCROLL_ENCHANT_WEAPON`, `SCROLL_ENCHANT_ARMOR`, `BLESS_SCROLL_ENCHANT_WEAPON`, `BLESS_SCROLL_ENCHANT_ARMOR`,
+  `ANCIENT_CRYSTAL_ENCHANT_WEAPON`, `ANCIENT_CRYSTAL_ENCHANT_ARMOR`, `SCROLL_INC_ENCHANT_PROP_WEAPON`,
+  `SCROLL_INC_ENCHANT_PROP_ARMOR`) are removed in this release, with no deprecated copy: code that names them fails to
+  compile, and your host sends only the new values from this release on. `SCROLL_ENCHANT_ATTR` is unchanged.
+- **The enchant subtype of an item template comes only from the registry.** Build one registry object from your
+  engine's enchant registry and let the two new providers and your `ItemTemplateProvider` read the same instance. For
+  an item in the registry, set `ItemTemplate.etcItemType` to `etcItemType()` of its `EnchantScroll` or
+  `EnchantSupportItem` record; never compute an `ENCHANT_*` value elsewhere. An item your engine types as enchant
+  material but the registry does not hold is not one on your server: send `SCROLL` for an enchant scroll token and
+  `NONE` for an enchant chance increase token. A host without the registry providers sends no `ENCHANT_*` value and
+  demotes the same way.
+- Fill the scroll's failure outcome with the same mapping your enchant command uses for
+  `CheckEnchantItemResult.failureOutcome`. `targetGrade` is a required `ItemGrade`: the main grade your engine checks (`S` also
+  covers `S80` and `S84`), `NONE` for ungraded items only. `minEnchantLevel` and `maxEnchantLevel` are inclusive: if your
+  engine requires the target to be strictly below its maximum, send that maximum minus one, and `null` for no cap.
+  `EnchantSupportItem.baseChanceBonusPercent` is a percent of the scroll's base chance, not percentage points. See
+  [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/).
+- **Fees of app commands** (take core 0.67.0 with the api: it reads the new keys). New app settings, off by default:
+  `app.character.item-enchant.attempt-fee.*`, `app.mail.send-fee.*`, `app.mail.accept-fee.*`, each
+  `enabled`, `item-template-id` and `item-template-count`; see [configuration](/adapter/configuration/#app-settings-file). Add them
+  to a copy of `l2nx-app.properties` you maintain. A host that charges them reads `FeeRules` from
+  `AppRules.character().itemEnchant().attemptFee()` and `AppRules.mail()` and refuses with the new reason
+  `INSUFFICIENT_FEE` (`EnchantItemRefusalReason`, `SendPlayerMailRefusalReason`, `AcceptMailRefusalReason`) with the
+  extensions `itemTemplateId` and `itemTemplateCount`. It validates the fee item itself: an item it does not know or
+  that is not stackable refuses the paid command with `FEATURE_DISABLED` (new in both mail reasons) and logs an error
+  once per rules version; see
+  [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/#fees-of-app-commands). A host that does not charge them
+  needs nothing but the keys staying off.
+- **The mail refusal reasons are enums.** `WellKnownSendPlayerMailReasons` is replaced by `SendPlayerMailRefusalReason`
+  (reasons) and `SendPlayerMailRefusal` (extension keys), `WellKnownAcceptMailReasons` by `AcceptMailRefusalReason` and
+  `AcceptMailRefusal` (the `EXT_*` keys lose their prefix: `EXT_REQUIRED_ADENA` is `AcceptMailRefusal.REQUIRED_ADENA`),
+  `WellKnownReadMailReasons` by `ReadMailRefusalReason` and `ReadMailRefusal`.
+  The tokens on the wire are the same: a host puts `reason.name()` in `extensions.reason`, a reader compares with
+  `name()` and still tolerates a token it does not know. No deprecated copy.
+- **`PlayerMailItem` moves to `kafka.commands.mail.model`** from `kafka.commands.mail`, fields unchanged, no deprecated
+  copy. Fix the imports.
+- **`ItemEnchantSettings` takes `attemptFee` and `AppSettings` takes `mail`** (`FeeSettings`, `AppMailSettings`; both
+  nullable: `null` from a host whose adapter predates the fees, read as no fee). Code that calls these constructors adds
+  the argument or switches to the builders. A host that publishes the snapshot itself fills them; one that reads it
+  checks for `null`.
+
 ## db-migrations 0.10.1, db-migrator-liquibase5 0.2.3: `result_sequence` added by hand is accepted
 
 Take both together. db-migrations 0.10.1 adds `sqlCheck` preconditions, which only db-migrator-liquibase5 0.2.3
