@@ -14,6 +14,48 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.161.1, nx-gs-gd-sync-core 0.22.0, core 0.68.0: вставка атрибута, реестр камней атрибута, `AttributeStoneType`
+
+Ломает исходники и бинарную совместимость кода, который импортирует `AttributeItemType` или `ReceivedItem` или
+собирает `CharacterSettings`, и провод для подтипов предметов атрибута. Новые команды и новый провайдер — дополнение:
+хост без них отвечает на команды `UNSUPPORTED_COMMAND` и не публикует камни атрибута. Берите api, gd-sync и core
+вместе: gd-sync публикует новую сущность, core читает новые ключи.
+
+- **`AttributeItemType` переименован в `AttributeStoneType`** (`domain.item`), те же семь констант, deprecated-копии
+  нет; `AttributeChance.type` и `AttributeLimit.type` имеют тип `AttributeStoneType`. Исправьте импорты и имя типа.
+  Значения на проводе не меняются.
+- **`ReceivedItem` переехал в `domain.item`** из `kafka.commands.item.enchant.model`, поля те же, deprecated-копии
+  нет. Исправьте импорты.
+- **`EtcItemType.SCROLL_ENCHANT_ATTR` заменён на `ATTRIBUTE_STONE`, а `CHANGE_ATTR` — на `ATTRIBUTE_CHANGE_ITEM`**;
+  старые константы удалены в этом релизе без deprecated-копии: код, который их называет, не компилируется, а ваш хост
+  с этого релиза отправляет только новые значения. Токен смены атрибута вашего движка отображайте в
+  `ATTRIBUTE_CHANGE_ITEM` так же, как отображали в `CHANGE_ATTR`. Платформа читает старые значения из уже сохранённых
+  игровых данных, пока все игровые серверы не перезапущены на хосте этого релиза; перезапустите их все, чтобы закончить
+  переход.
+- **Подтип `ATTRIBUTE_STONE` шаблона предмета берётся только из реестра камней атрибута.** Новый провайдер игровых
+  данных `AttributeStoneProvider` (сущность `attributestone`, запись `AttributeStone` в пакете
+  `app.l2nx.gs.adapter.api.kafka.sync.gd.attribute`): предметы, которые ваш движок принимает как камни атрибута, у
+  каждого — атрибут, который он несёт, и тип камня. Постройте один объект реестра из таблицы камней движка (включая
+  кастомные таблицы) и дайте провайдеру и вашему `ItemTemplateProvider` читать один и тот же экземпляр: для предмета из
+  реестра ставьте `ItemTemplate.etcItemType` равным `etcItemType()` его записи, а предмету, который движок считает
+  камнем атрибута, но реестр не содержит, отправляйте `NONE`. Тип камня отображайте тем же маппингом, что и для
+  `gamesettings.attribute.limits`. Зарегистрируйте провайдер в
+  `META-INF/services/app.l2nx.gs.adapter.api.spi.provider.AttributeStoneProvider`; возвращайте `null` из `snapshot()`,
+  пока таблица не загружена, и стройте каждую запись отдельно, пропуская с записью в лог ту, что отверг конструктор.
+  Хост без провайдера не отправляет `ATTRIBUTE_STONE`.
+- **`CharacterSettings` получает четвёртый параметр конструктора `itemAttribute`** (`ItemAttributeSettings`: `enabled`
+  и обязательный `attemptFee`; группа nullable: `null` от хоста, чей адаптер старше неё, читается как «на этом сервере
+  нет вставки атрибута»). Код, который вызывает конструктор, добавляет аргумент или переходит на builder, у которого
+  появился `itemAttribute(...)`. Хост, сам публикующий снимок, заполняет группу; тот, кто его читает, проверяет `null`.
+- **Новые команды `EnchantItemAttributeCommand` и `CheckEnchantItemAttributeCommand`** (пакет
+  `kafka.commands.item.attribute`), их результаты, словарь отказов `EnchantItemAttributeRefusalReason` и причины
+  остановки `AttributeEnchantStopReason`. Вставка выполняет до `count` попыток подряд и сама останавливается на пределе,
+  когда кончаются камни или комиссия, или после `count` попыток.
+- **Новые настройки приложения, по умолчанию выключены:** `app.character.item-attribute.enabled` и
+  `app.character.item-attribute.attempt-fee.*` (`enabled`, `item-template-id`, `item-template-count`); см.
+  [конфигурацию](/ru/adapter/configuration/#файл-настроек-приложения). Добавьте их в копию `l2nx-app.properties`, которую вы
+  ведёте. Хост, выполняющий команды, читает `AppRules.character().itemAttribute()`.
+
 ## nx-gs-adapter-api 0.160.0, nx-gs-gd-sync-core 0.21.0, core 0.67.0: реестр заточки, `ItemType`, подтипы заточки, комиссия за команды из приложения
 
 Ломает исходники и бинарную совместимость кода, который импортирует `ItemClass`, `EnchantScrollType` или

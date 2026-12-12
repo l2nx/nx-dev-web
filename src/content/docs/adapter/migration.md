@@ -14,6 +14,48 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.161.1, nx-gs-gd-sync-core 0.22.0, core 0.68.0: item attribute enchant, attribute stone registry, `AttributeStoneType`
+
+Breaking at source and binary level for code that imports `AttributeItemType` or `ReceivedItem`, or builds
+`CharacterSettings`, and on the wire for the attribute item subtypes. The new commands and the new provider are
+additive: a host without them answers the commands `UNSUPPORTED_COMMAND` and publishes no attribute stones. Take the
+api, gd-sync and core together: gd-sync publishes the new entity, core reads the new keys.
+
+- **`AttributeItemType` is renamed `AttributeStoneType`** (`domain.item`), with the same seven constants and no
+  deprecated copy; `AttributeChance.type` and `AttributeLimit.type` are `AttributeStoneType`. Fix the imports and the
+  type name. The values on the wire do not change.
+- **`ReceivedItem` moves to `domain.item`** from `kafka.commands.item.enchant.model`, fields unchanged, no deprecated
+  copy. Fix the imports.
+- **`EtcItemType.SCROLL_ENCHANT_ATTR` is replaced by `ATTRIBUTE_STONE` and `CHANGE_ATTR` by `ATTRIBUTE_CHANGE_ITEM`**,
+  the old constants removed in this release with no deprecated copy: code that names them fails to compile, and your
+  host sends only the new values from this release on. Map your engine's attribute change token to
+  `ATTRIBUTE_CHANGE_ITEM` as you mapped it to `CHANGE_ATTR`. The platform keeps reading the old values from game data
+  already stored until every game server has restarted on a host of this release; restart them all to finish the move.
+- **The `ATTRIBUTE_STONE` subtype of an item template comes only from the attribute stone registry.** New game data
+  provider `AttributeStoneProvider` (entity `attributestone`, record `AttributeStone` in the package
+  `app.l2nx.gs.adapter.api.kafka.sync.gd.attribute`): the items your engine accepts as attribute stones, each with the
+  attribute it carries and its stone type. Build one registry object from your engine's stone table (custom tables
+  included) and let the provider and your `ItemTemplateProvider` read the same instance: for an item in the registry
+  set `ItemTemplate.etcItemType` to `etcItemType()` of its record, and send `NONE` for an item your engine types as an
+  attribute stone but the registry does not hold. Map the stone type with the same mapping you use for
+  `gamesettings.attribute.limits`. Register the provider in
+  `META-INF/services/app.l2nx.gs.adapter.api.spi.provider.AttributeStoneProvider`; return `null` from `snapshot()`
+  until the table is loaded, and build each record on its own, skipping one the constructor rejects with a log line. A
+  host without the provider sends no `ATTRIBUTE_STONE`.
+- **`CharacterSettings` takes a fourth constructor parameter `itemAttribute`** (`ItemAttributeSettings`: `enabled` and
+  the required `attemptFee`; the group is nullable: `null` from a host whose adapter predates it, read as no item
+  attribute enchant on this server). Code that calls the constructor adds the argument or switches to the builder,
+  which gets `itemAttribute(...)`. A host that publishes the snapshot itself fills the group; one that reads it checks
+  for `null`.
+- **New commands `EnchantItemAttributeCommand` and `CheckEnchantItemAttributeCommand`** (package
+  `kafka.commands.item.attribute`), their results, the refusal vocabulary `EnchantItemAttributeRefusalReason` and the
+  stop reasons `AttributeEnchantStopReason`. The enchant runs up to `count` attempts in a row and stops by itself at the
+  cap, when the stones or the fee run out, or after `count` attempts.
+- **New app settings, off by default:** `app.character.item-attribute.enabled` and
+  `app.character.item-attribute.attempt-fee.*` (`enabled`, `item-template-id`, `item-template-count`); see
+  [configuration](/adapter/configuration/#app-settings-file). Add them to a copy of `l2nx-app.properties` you maintain.
+  A host that runs the commands reads `AppRules.character().itemAttribute()`.
+
 ## nx-gs-adapter-api 0.160.0, nx-gs-gd-sync-core 0.21.0, core 0.67.0: enchant registry, `ItemType`, enchant subtypes, fees of app commands
 
 Breaking at source and binary level for code that imports `ItemClass`, `EnchantScrollType` or `EnchantFailureOutcome`,

@@ -42,7 +42,7 @@ Java 8. Тег релиза `api/vX.Y.Z`. Версии — на
 `ArmorSetTemplateProvider`, `SoulCrystalProvider`, `ExperienceLevelProvider`, `ClassTemplateProvider`,
 `InstanceTemplateProvider`, `GearScoreRulesetProvider`, `ItemOptionProvider`, `AugmentationTargetGroupProvider`,
 `LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`, `LocationProvider`,
-`EnchantScrollProvider`, `EnchantSupportItemProvider`.
+`EnchantScrollProvider`, `EnchantSupportItemProvider`, `AttributeStoneProvider`.
 
 Пока данные не загружены, провайдер возвращает `null` из `snapshot()`. Пустая коллекция (пустой `Optional` у
 `GearScoreRulesetProvider`) значит, что каталог пуст, и платформа удаляет все строки этой сущности для сервера.
@@ -212,7 +212,7 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 ### Комиссия за команды из приложения
 
 Сервер может брать предмет за действие из приложения: `AppRules.character().itemEnchant().attemptFee()` — за каждую
-попытку заточки, `AppRules.mail().sendFee()` — за каждое письмо, которое отправляет `SendPlayerMailCommand`,
+попытку заточки, `AppRules.character().itemAttribute().attemptFee()` — за каждую попытку вставки атрибута, `AppRules.mail().sendFee()` — за каждое письмо, которое отправляет `SendPlayerMailCommand`,
 `AppRules.mail().acceptFee()` — за каждый `AcceptMailCommand`. Каждая комиссия — `FeeRules`: `enabled()`,
 `itemTemplateId()` и `itemTemplateCount()`, оба заданы, когда комиссия включена (ключи `<префикс>-fee.*` в
 [файле настроек приложения](/ru/adapter/configuration/#файл-настроек-приложения), по умолчанию выключены). Хост берёт комиссию
@@ -226,8 +226,35 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 команде, которая берёт комиссию, с `FEATURE_DISABLED`; никогда не выполняйте её без комиссии.
 Комиссия — только приложения: действия игрового клиента и системная почта (`SendMailCommand`) её не платят, а
 нативная плата игры за почту в адене (не комиссия приложения) остаётся как есть. Снимок настроек несёт комиссии как `FeeSettings`
-(`character.itemEnchant.attemptFee`, `mail.sendFee`, `mail.acceptFee`), поэтому приложение показывает цену до
+(`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`, `mail.sendFee`, `mail.acceptFee`), поэтому приложение показывает цену до
 действия игрока.
+
+## Вставка атрибута в предмет
+
+`EnchantItemAttributeCommand` просит хост вставить атрибут в предмет персонажа вне игры камнями атрибута: до `count`
+попыток подряд одной стопкой камней, как это делает окно атрибута игрового клиента. Команда называет предмет
+(`itemId`, `itemTemplateId`), камень (`stoneItemId`, `stoneItemTemplateId`) и `count`; хост на каждой попытке
+выполняет собственные проверку, предел, шанс и бросок движка и сам останавливается. Ответ —
+`EnchantItemAttributeResult`: `attribute`, который лёг на предмет (броня получает противоположный камню), `previousPower`
+и `power`, `successCount` и `failCount`, причина остановки `stopReason` (`AttributeEnchantStopReason`: `LIMIT_REACHED`,
+`COUNT_DONE`, `STONES_EXHAUSTED`, `INSUFFICIENT_FEE`; если верны несколько — первая в этом порядке) и, как у заточки,
+`received`, `items`, `deletedItemIds` и `observedAt`. Неудачная попытка тратит свой камень и никогда не снижает
+атрибут. Любой отказ приходит до того, как что-либо потрачено; повтор с тем же `idempotencyKey` отвечает записанным
+результатом, а исход, который определить нельзя, — `OUTCOME_UNKNOWN`, окончательно.
+
+`CheckEnchantItemAttributeCommand` называет камень, предмет или оба и отвечает парами, которые подходят сейчас:
+`CheckEnchantItemAttributeResult.entries` (`AttributeEnchantEntry`: id и шаблоны предмета и камня, `attribute`, текущая
+`power`, `maxPower`, до которой этот камень поднимет этот предмет, и `successChancePercent`, `null`, если хост его не
+раскрывает). Пара попадает в список ровно тогда, когда проходит собственная проверка движка перед попыткой, поэтому
+пары на пределе в нём нет. Неподходящая пара — пустой список, а не отказ.
+
+Отказ несёт `EnchantItemAttributeRefusalReason` под `EnchantItemAttributeRefusal.REASON`; всё, что отвергает проверка
+движка, включая достигнутый предел, — `STONE_NOT_APPLICABLE`. Настройка —
+`AppRules.character().itemAttribute().enabled()` (ключ `app.character.item-attribute.enabled`, по умолчанию выключен;
+`FEATURE_DISABLED`), а `AppRules.character().itemAttribute().attemptFee()` берёт комиссию за каждую попытку: если её
+хватает лишь на часть попыток, проходят они и пачка останавливается с `INSUFFICIENT_FEE`, если ни на одну — это отказ
+`INSUFFICIENT_FEE`. Какие предметы — камни атрибута, задаёт реестр `AttributeStoneProvider`: тот же объект реестра даёт
+шаблону предмета подтип `ATTRIBUTE_STONE`. Хост без вставки атрибута отвечает `UNSUPPORTED_COMMAND`.
 
 ## Клан-дивизионы
 

@@ -42,7 +42,7 @@ Game data providers: `ItemTemplateProvider`, `NpcTemplateProvider`, `SkillProvid
 `ArmorSetTemplateProvider`, `SoulCrystalProvider`, `ExperienceLevelProvider`, `ClassTemplateProvider`,
 `InstanceTemplateProvider`, `GearScoreRulesetProvider`, `ItemOptionProvider`, `AugmentationTargetGroupProvider`,
 `LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`, `LocationProvider`,
-`EnchantScrollProvider`, `EnchantSupportItemProvider`.
+`EnchantScrollProvider`, `EnchantSupportItemProvider`, `AttributeStoneProvider`.
 
 Until its data is loaded a provider returns `null` from `snapshot()`. An empty collection (an empty `Optional` for
 `GearScoreRulesetProvider`) means the catalog is empty, and the platform deletes every row of that entity for the
@@ -216,7 +216,7 @@ headless session). The setting is `AppRules.character().itemEnchant().enabled()`
 ### Fees of app commands
 
 A server may charge an item for an action from the app: `AppRules.character().itemEnchant().attemptFee()` for every
-enchant attempt, `AppRules.mail().sendFee()` for every mail `SendPlayerMailCommand` sends and
+enchant attempt, `AppRules.character().itemAttribute().attemptFee()` for every attribute enchant attempt, `AppRules.mail().sendFee()` for every mail `SendPlayerMailCommand` sends and
 `AppRules.mail().acceptFee()` for every `AcceptMailCommand`. Each is a `FeeRules`: `enabled()`, `itemTemplateId()` and
 `itemTemplateCount()`, both set whenever the fee is enabled (keys `<prefix>-fee.*` in the
 [app settings file](/adapter/configuration/#app-settings-file), off by default). The host takes the fee inside the
@@ -229,8 +229,35 @@ whatever its outcome. The adapter does not know item templates, so validating th
 does not know or that is not stackable is a configuration error. Log it once per rules version and refuse the paid
 command with `FEATURE_DISABLED`; never run it without the fee. The fee is the app's own: the
 game client's actions and system mail (`SendMailCommand`) pay none, and the game's own mail fee in adena stays as it is.
-The settings snapshot carries the fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `mail.sendFee`,
+The settings snapshot carries the fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`, `mail.sendFee`,
 `mail.acceptFee`), so the app shows the price before the player acts.
+
+## Enchanting an attribute into an item
+
+`EnchantItemAttributeCommand` asks the host to insert an attribute into an item of a character out of the game with
+attribute stones: up to `count` attempts in a row with one stone stack, the way the game client's attribute window does.
+The command names the item (`itemId`, `itemTemplateId`), the stone (`stoneItemId`, `stoneItemTemplateId`) and `count`;
+the host runs its engine's own attribute check, cap, chance and roll for every attempt and stops by itself. It replies
+with `EnchantItemAttributeResult`: the `attribute` that landed on the item (an armor receives the stone's opposite),
+`previousPower` and `power`, `successCount` and `failCount`, the `stopReason` (`AttributeEnchantStopReason`:
+`LIMIT_REACHED`, `COUNT_DONE`, `STONES_EXHAUSTED`, `INSUFFICIENT_FEE`; the first in this order when several hold) and,
+as for item enchant, `received`, `items`, `deletedItemIds` and `observedAt`. A failed attempt spends its stone and never
+lowers the attribute. Every refusal comes before anything is spent; a retry with the same `idempotencyKey` answers the
+recorded result, and an outcome that cannot be determined is `OUTCOME_UNKNOWN`, final.
+
+`CheckEnchantItemAttributeCommand` names a stone, an item or both and answers the pairs that fit now:
+`CheckEnchantItemAttributeResult.entries` (`AttributeEnchantEntry`: the item and stone ids and templates, the
+`attribute`, the current `power`, the `maxPower` this stone can reach on this item and the `successChancePercent`,
+`null` when the host does not disclose it). A pair is an entry exactly when the engine's own pre-attempt check passes,
+so a pair at its cap is absent. A pair that does not fit is an empty list, never a refusal.
+
+A refusal carries an `EnchantItemAttributeRefusalReason` under `EnchantItemAttributeRefusal.REASON`; whatever the
+engine's check refuses, the cap included, is `STONE_NOT_APPLICABLE`. The setting is
+`AppRules.character().itemAttribute().enabled()` (key `app.character.item-attribute.enabled`, off by default;
+`FEATURE_DISABLED`), and `AppRules.character().itemAttribute().attemptFee()` charges every attempt: a fee that covers
+only some attempts runs those and stops with `INSUFFICIENT_FEE`, one that covers none is the refusal
+`INSUFFICIENT_FEE`. Which items are attribute stones is the `AttributeStoneProvider` registry: the same registry object
+gives an item template the subtype `ATTRIBUTE_STONE`. A host without attribute enchant answers `UNSUPPORTED_COMMAND`.
 
 ## Clan divisions
 
