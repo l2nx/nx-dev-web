@@ -199,10 +199,12 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 результатом; если исход определить нельзя, ответ `OUTCOME_UNKNOWN`, и команду больше не отправляют. Команда несёт
 `ownerVerified` (`OwnerVerified`); предмет с привязкой к устройству без него получает отказ `ITEM_LOCKED`.
 
-`CheckEnchantItemCommand` отвечает, какие предметы выбранный свиток (и улучшающий камень) может заточить сейчас:
+`CheckEnchantItemCommand` отвечает, какие предметы выбранный свиток может заточить сейчас:
 `CheckEnchantItemResult` содержит `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`, `CURSED`), `failureOutcome` и
-`targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel` и `successChancePercent`, который применил бы
-движок). `scrollType`, `failureOutcome` и `successChancePercent` равны `null`, если хост не раскрывает их до попытки.
+`targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel`, `successChancePercent`, который применил бы
+движок без улучшающего камня, и `supportOptions`: все стеки улучшающих камней персонажа, подходящие этой цели с этим
+свитком, каждый со своим шансом, `EnchantSupportOption`). `scrollType`, `failureOutcome`, шансы и `supportOptions` равны
+`null`, если хост не раскрывает их до попытки; пустой `supportOptions` — ни один камень не подходит.
 
 Отказ несёт `EnchantItemRefusalReason` под `EnchantItemRefusal.REASON`. Персонаж в игре или в сессии приложения получает
 `CHARACTER_ONLINE` (headless-хост отвечает `NO_HEADLESS_SESSION`, если у персонажа нет headless-сессии). Настройка —
@@ -244,7 +246,8 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 
 `CheckEnchantItemAttributeCommand` называет камень, предмет или оба и отвечает парами, которые подходят сейчас:
 `CheckEnchantItemAttributeResult.entries` (`AttributeEnchantEntry`: id и шаблоны предмета и камня, `attribute`, текущая
-`power`, `maxPower`, до которой этот камень поднимет этот предмет, и `successChancePercent`, `null`, если хост его не
+`power`, `nextPower` после одной удачной попытки, `maxPower`, до которой этот камень поднимет этот предмет, и
+`successChancePercent`, `null`, если хост его не
 раскрывает). Пара попадает в список ровно тогда, когда проходит собственная проверка движка перед попыткой, поэтому
 пары на пределе в нём нет. Неподходящая пара — пустой список, а не отказ.
 

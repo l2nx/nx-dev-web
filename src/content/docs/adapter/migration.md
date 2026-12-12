@@ -14,6 +14,24 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.162.0: support items and next power in the enchant checks
+
+Breaking at source level for code that builds `CheckEnchantItemCommand` with a support item or builds
+`EnchantTarget` / `AttributeEnchantEntry`. Only the api changes: take it alone, core and the other modules stay.
+
+- **`CheckEnchantItemCommand` no longer names a support item**: `supportItemId` and `supportItemTemplateId` are removed,
+  with no deprecated copy. The check answers every support item instead.
+- **`EnchantTarget` carries `supportOptions`** (`List<EnchantSupportOption>`, new class in
+  `kafka.commands.item.enchant.model`): every support item stack of the character your engine accepts with this scroll
+  on this target, each with its chance; an empty list when none fits. The target's own `successChancePercent` is the
+  chance without a support item. Compute it in the same load of the character as the targets: for each target, run your
+  engine's pre-attempt check and chance calculation with each support item stack the character holds. A headless
+  client that cannot tell the chances sends `null`.
+- **`AttributeEnchantEntry` carries `nextPower`**, required: the power after one successful attempt with this stone,
+  `power < nextPower <= maxPower`. Take it from the step your engine adds on success for this item and current power.
+  Leave out a pair whose next step would cross the cap. Code that builds the entry through `builder()` still
+  compiles without `.nextPower(...)` and fails at `build()` with `IllegalArgumentException`.
+
 ## nx-gs-adapter-api 0.161.1, nx-gs-gd-sync-core 0.22.0, core 0.68.0: item attribute enchant, attribute stone registry, `AttributeStoneType`
 
 Breaking at source and binary level for code that imports `AttributeItemType` or `ReceivedItem`, or builds

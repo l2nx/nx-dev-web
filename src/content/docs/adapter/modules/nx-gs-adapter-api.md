@@ -201,11 +201,13 @@ the recorded result; when the outcome cannot be determined the reply is `OUTCOME
 sent again. The command carries `ownerVerified` (`OwnerVerified`); an item with a device-bound lock is refused with
 `ITEM_LOCKED` without it.
 
-`CheckEnchantItemCommand` answers which items the chosen scroll (and support item) can enchant now:
+`CheckEnchantItemCommand` answers which items the chosen scroll can enchant now:
 `CheckEnchantItemResult` holds the `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`, `CURSED`), the
-`failureOutcome` and the `targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel` and the
-`successChancePercent` the engine would use). `scrollType`, `failureOutcome` and `successChancePercent` are `null` when
-the host does not disclose them before an attempt.
+`failureOutcome` and the `targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel`, the
+`successChancePercent` the engine would use without a support item and `supportOptions`: every support item stack of the
+character that fits this target with this scroll, each with its chance as `EnchantSupportOption`). `scrollType`,
+`failureOutcome`, the chances and `supportOptions` are `null` when the host does not disclose them before an attempt; an
+empty `supportOptions` means no support item fits.
 
 A refusal carries an `EnchantItemRefusalReason` under `EnchantItemRefusal.REASON`. A character in the game or in an app
 session is refused with `CHARACTER_ONLINE` (a headless host answers `NO_HEADLESS_SESSION` when the character has no
@@ -247,7 +249,8 @@ recorded result, and an outcome that cannot be determined is `OUTCOME_UNKNOWN`, 
 
 `CheckEnchantItemAttributeCommand` names a stone, an item or both and answers the pairs that fit now:
 `CheckEnchantItemAttributeResult.entries` (`AttributeEnchantEntry`: the item and stone ids and templates, the
-`attribute`, the current `power`, the `maxPower` this stone can reach on this item and the `successChancePercent`,
+`attribute`, the current `power`, the `nextPower` after one successful attempt, the `maxPower` this stone can reach on
+this item and the `successChancePercent`,
 `null` when the host does not disclose it). A pair is an entry exactly when the engine's own pre-attempt check passes,
 so a pair at its cap is absent. A pair that does not fit is an empty list, never a refusal.
 
