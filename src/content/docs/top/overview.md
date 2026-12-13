@@ -51,9 +51,8 @@ rewards to every account a person owns.
 
 The l2nx.top rating is curated by published principles, not a raw vote count:
 
-- votes on l2nx.top in the current calendar month (UTC);
-- the project's presence and position on other Lineage 2 top sites;
-- recent and upcoming server openings.
+- votes on l2nx.top in the current calendar month (UTC): they weigh the most;
+- the project's votes on other Lineage 2 top sites, as those sites show them.
 
 Weights are not published, and vote counts and scores are not shown to anyone. The rating is recalculated every hour
 and the monthly vote count starts over at the beginning of each UTC month. An extra vote never counts against a
