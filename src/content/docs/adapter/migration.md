@@ -14,6 +14,19 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.163.0: safe attempts in the enchant check, complete enchant target lists
+
+Breaking at source level for code that calls the `EnchantTarget` / `EnchantSupportOption` constructors (a new
+`safe` parameter); `builder()` code still compiles. Only the api changes: take it alone.
+
+- **`EnchantTarget.safe` and `EnchantSupportOption.safe`** (`Boolean`, nullable): `true` when the attempt cannot
+  fail, that is when your engine's chance is `100`. Send it even when your server hides the chance itself; send
+  `null` only when you cannot tell.
+- **`targetItemTemplateIds` of `EnchantScroll` / `EnchantSupportItem` is now the complete list**: every item
+  template your engine accepts for the scroll or support item, whatever decides it (type, grade, an explicit item list,
+  the slot group of the scroll, a per-item enchant switch). An empty list now means no target, no longer "any item of
+  the type and grade". Compute it by running your engine's template-level check over every item template.
+
 ## nx-gs-adapter-api 0.162.0: support items and next power in the enchant checks
 
 Breaking at source level for code that builds `CheckEnchantItemCommand` with a support item or builds
