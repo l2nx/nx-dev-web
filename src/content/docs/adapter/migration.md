@@ -14,6 +14,40 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.164.1, core 0.69.1: the fee standard (`Fee`)
+
+Breaking at source level for code that uses the members below, and on the wire for the mail, enchant, attribute enchant
+and private store commands, results and refusals. Take the api and core together. **The host switches in one
+release:** take the new api, rename every member below and restart on it; do not send old and new fields side by side.
+The platform release that reads both forms goes first; game servers then restart onto the new host release one by one.
+
+Every fee now travels as one type, `app.l2nx.gs.adapter.api.domain.fee.Fee` (`itemTemplateId`, `itemTemplateCount`, both
+positive; `Fee.of(id, count)`). A zero fee is `null`, never a `Fee` with count `0`. The old members are removed with no
+deprecated copy: code that names them fails to compile.
+
+- **Mail.** `SendPlayerMailResult.feeAdena` is replaced by `gameFee` (the game's postage you charged, `null` when none)
+  and `appFee` (the app's send fee you took, `null` when none). `AcceptMailResult.receiveFeeAdena` is replaced by
+  `gameFee` (the receive fee) and `appFee` (the app's accept fee); `codPaidAdena` stays. `AcceptMailCommand.acceptedFeeAdena`
+  (`Long`) is `acceptedGameFee` (`Fee`).
+- **Enchant.** `EnchantItemResult` and `EnchantItemAttributeResult` gain `appFee`: the app's attempt fee you took (for an
+  attribute batch, the sum over its attempts), `null` when the fee is off. Pass it in the builders.
+- **Private store.** `BuyFromPrivateStoreResult`: `buyerFeeAdena` and `sellerFeeAdena` become `buyerAppFee` and
+  `sellerAppFee` (`Fee` in adena, `null` when none); `SellToPrivateStoreResult` likewise. The `buyerFeePercent` and
+  `sellerFeePercent` fields of `BuyFromPrivateStoreCommand`, `SellToPrivateStoreCommand` and the `StartPrivateStore*`
+  commands become `buyerAppFeePercent` and `sellerAppFeePercent`.
+- **Refusals.** The extension keys `ITEM_TEMPLATE_ID`, `ITEM_TEMPLATE_COUNT` and `FEE_ADENA` of `SendPlayerMailRefusal`,
+  `AcceptMailRefusal`, `EnchantItemRefusal` and `EnchantItemAttributeRefusal` are replaced by `APP_FEE` (`"appFee"`) and,
+  for mail accept, `GAME_FEE` (`"gameFee"`). The value is the required fee as one `Fee` object: `appFee` goes with
+  `INSUFFICIENT_FEE`, `gameFee` with `RECEIVE_FEE_REQUIRED`. The reasons keep their names.
+- **Private store events.** The `PrivateStoreMetadataKey` constants `BUYER_FEE_ADENA`, `BUYER_FEE_PERCENT`,
+  `SELLER_FEE_ADENA`, `SELLER_FEE_PERCENT` become `BUYER_APP_FEE_ADENA`, `BUYER_APP_FEE_PERCENT`, `SELLER_APP_FEE_ADENA`,
+  `SELLER_APP_FEE_PERCENT` (the stamped keys are now `buyer_app_fee_adena` and so on). `PrivateStoreFee` is removed:
+  `PrivateStoreMetadata.buyerAppFee` / `sellerAppFee` return a `Fee` (adena, `null` when absent or `0`) and
+  `buyerAppFeePercent` / `sellerAppFeePercent` return an `Integer`.
+- Settings are unchanged: `FeeRules`, `FeeSettings` and the `<prefix>-fee.*` keys stay as they are.
+
+See [nx-gs-adapter-api](/adapter/modules/nx-gs-adapter-api/#fees-of-app-commands).
+
 ## nx-gs-adapter-api 0.163.0: safe attempts in the enchant check, complete enchant target lists
 
 Breaking at source level for code that calls the `EnchantTarget` / `EnchantSupportOption` constructors (a new

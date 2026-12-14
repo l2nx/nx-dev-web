@@ -14,6 +14,42 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.164.1, core 0.69.1: стандарт комиссий (`Fee`)
+
+Ломает совместимость на уровне исходников для кода, который использует перечисленные ниже члены, и на wire для команд,
+результатов и отказов почты, заточки, вставки атрибута и приватного магазина. Поднимайте api и core вместе. **Хост
+переходит за один релиз:** возьмите новый api, переименуйте все члены ниже и перезапуститесь на нём; старые и новые
+поля рядом не отправляйте. Первым выходит релиз платформы, который читает обе формы; после него game servers по одному
+перезапускаются на новом релизе хоста.
+
+Любая комиссия теперь передаётся одним типом, `app.l2nx.gs.adapter.api.domain.fee.Fee` (`itemTemplateId`,
+`itemTemplateCount`, оба положительные; `Fee.of(id, count)`). Нулевая комиссия — `null`, а не `Fee` с количеством `0`.
+Старые члены удалены без deprecated-копии: код, который их называет, не компилируется.
+
+- **Почта.** `SendPlayerMailResult.feeAdena` заменён на `gameFee` (почтовый сбор игры, который вы взяли, `null`, если
+  нет) и `appFee` (комиссия приложения за отправку, `null`, если нет). `AcceptMailResult.receiveFeeAdena` заменён на
+  `gameFee` (плата за получение) и `appFee` (комиссия приложения за приём); `codPaidAdena` остаётся.
+  `AcceptMailCommand.acceptedFeeAdena` (`Long`) — теперь `acceptedGameFee` (`Fee`).
+- **Заточка.** `EnchantItemResult` и `EnchantItemAttributeResult` получают `appFee`: комиссию приложения за попытку,
+  которую вы взяли (для пачки атрибута — сумма по её попыткам), `null`, если комиссия выключена. Передавайте её в
+  builders.
+- **Приватный магазин.** В `BuyFromPrivateStoreResult` поля `buyerFeeAdena` и `sellerFeeAdena` становятся `buyerAppFee`
+  и `sellerAppFee` (`Fee` в адене, `null`, если нет); `SellToPrivateStoreResult` — так же. Поля `buyerFeePercent` и
+  `sellerFeePercent` в `BuyFromPrivateStoreCommand`, `SellToPrivateStoreCommand` и командах `StartPrivateStore*`
+  становятся `buyerAppFeePercent` и `sellerAppFeePercent`.
+- **Отказы.** Ключи extensions `ITEM_TEMPLATE_ID`, `ITEM_TEMPLATE_COUNT` и `FEE_ADENA` в `SendPlayerMailRefusal`,
+  `AcceptMailRefusal`, `EnchantItemRefusal` и `EnchantItemAttributeRefusal` заменены на `APP_FEE` (`"appFee"`) и, для
+  приёма почты, `GAME_FEE` (`"gameFee"`). Значение — требуемая комиссия одним объектом `Fee`: `appFee` идёт с
+  `INSUFFICIENT_FEE`, `gameFee` — с `RECEIVE_FEE_REQUIRED`. Названия причин не меняются.
+- **События приватного магазина.** Константы `PrivateStoreMetadataKey` `BUYER_FEE_ADENA`, `BUYER_FEE_PERCENT`,
+  `SELLER_FEE_ADENA`, `SELLER_FEE_PERCENT` становятся `BUYER_APP_FEE_ADENA`, `BUYER_APP_FEE_PERCENT`,
+  `SELLER_APP_FEE_ADENA`, `SELLER_APP_FEE_PERCENT` (записываемые ключи теперь `buyer_app_fee_adena` и так далее).
+  `PrivateStoreFee` удалён: `PrivateStoreMetadata.buyerAppFee` / `sellerAppFee` возвращают `Fee` (адена, `null`, если
+  значения нет или оно `0`), а `buyerAppFeePercent` / `sellerAppFeePercent` — `Integer`.
+- Настройки не меняются: `FeeRules`, `FeeSettings` и ключи `<префикс>-fee.*` остаются как есть.
+
+См. [nx-gs-adapter-api](/ru/adapter/modules/nx-gs-adapter-api/#комиссия-за-команды-из-приложения).
+
 ## nx-gs-adapter-api 0.163.0: безопасные попытки в проверке заточки, полные списки целей заточки
 
 Ломает совместимость на уровне исходников для кода, который вызывает конструкторы `EnchantTarget` /

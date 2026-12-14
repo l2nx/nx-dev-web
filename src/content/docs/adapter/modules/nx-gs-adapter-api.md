@@ -225,12 +225,25 @@ enchant attempt, `AppRules.character().itemAttribute().attemptFee()` for every a
 command, in the same unit of work as the action and its command receipt, so a retry or a crash never charges twice
 and a refused command takes nothing. Check the fee together with what the command itself takes of the same item (the
 enchant scroll, the attached adena, the cash on delivery) and refuse with `INSUFFICIENT_FEE` before anything is
-taken, with the extensions `itemTemplateId` and `itemTemplateCount` (the fee the command asked for; the keys are
-constants of `EnchantItemRefusal`, `SendPlayerMailRefusal` and `AcceptMailRefusal`); an enchant attempt pays its fee
-whatever its outcome. The adapter does not know item templates, so validating the fee item is the host's: an item it
+taken, with the extension `appFee` (the fee the command asked for, a `Fee` object; the key is a constant of
+`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `SendPlayerMailRefusal` and `AcceptMailRefusal`); an enchant
+attempt pays its fee whatever its outcome. The adapter does not know item templates, so validating the fee item is the host's: an item it
 does not know or that is not stackable is a configuration error. Log it once per rules version and refuse the paid
 command with `FEATURE_DISABLED`; never run it without the fee. The fee is the app's own: the
 game client's actions and system mail (`SendMailCommand`) pay none, and the game's own mail fee in adena stays as it is.
+
+Every fee a command charges, demands or accepts travels as one type, `Fee` (`domain.fee`: `itemTemplateId` and
+`itemTemplateCount`, both positive; a zero fee is `null`, never a `Fee` with count `0`), under fixed names. `appFee` is
+the app's own fee, `gameFee` is a charge the game applies by its own rules (mail postage, the receive fee in a peace
+zone), and `<role>AppFee` is the fee another party pays in the same command (`buyerAppFee`, `sellerAppFee` of the private
+store); a percent rule is `buyerAppFeePercent` / `sellerAppFeePercent` on the store start and trade commands. A result
+reports the fee actually taken, summed over every attempt of the command, and `null` when nothing was taken
+(`SendPlayerMailResult` and `AcceptMailResult` carry `gameFee` and `appFee`, `EnchantItemResult` and
+`EnchantItemAttributeResult` carry `appFee`, the private store results carry `buyerAppFee` and `sellerAppFee`). The consent
+a player gives to a receive fee is `AcceptMailCommand.acceptedGameFee`. A refusal puts the required `Fee` under the same
+name in the extensions: `appFee` with `INSUFFICIENT_FEE`, `gameFee` with `RECEIVE_FEE_REQUIRED`. The fee metadata of a
+private store purchase event is read with `PrivateStoreMetadata.sellerAppFee` / `buyerAppFee` (a `Fee` in adena) and
+`sellerAppFeePercent` / `buyerAppFeePercent`.
 The settings snapshot carries the fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`, `mail.sendFee`,
 `mail.acceptFee`), so the app shows the price before the player acts.
 
