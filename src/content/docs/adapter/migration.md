@@ -14,6 +14,19 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.166.0: game tax of a shop purchase (`gameFee`)
+
+Additive: nothing is renamed or removed. `BuyFromShopCommand` has no handler yet, so a host that does nothing keeps
+working.
+
+- `BuyFromShopCommand` gains `acceptedGameFee` (`Fee`, `null` when the app showed no tax): the most game tax the player
+  consented to.
+- `BuyFromShopResult` gains `gameFee` (`Fee`, `null` when none): every tax the game charged on the purchase, as in its
+  own window (the castle tax of a taxed shop). It is not part of `paid` and not part of `appFee`; the app fee comes on
+  top.
+- New refusal `GAME_FEE_REQUIRED` (`ShopPurchaseRefusalReason`, `INVALID_STATE`) when the consent is missing or below the
+  tax; the required tax is under `BuyFromShopRefusal.GAME_FEE` (`"gameFee"`), one `Fee` object.
+
 ## nx-gs-adapter-api 0.165.0, nx-gs-gd-sync-core 0.23.0: shop catalog (`ShopProvider`), `BuyFromShopCommand`
 
 Additive: nothing is renamed or removed, a host that does nothing keeps working. A host without the provider publishes
