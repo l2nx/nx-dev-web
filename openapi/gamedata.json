@@ -129,7 +129,7 @@
     }
   },
   "info": {
-    "description": "Item-template catalog of the game servers of your tenant (your project on the L2NX platform), for third-party integrations.\n\nAuthenticate every request with an API key of the tenant sent as `Authorization: Bearer nx_api_...`; the key needs the scope `gamedata.item-templates:read`. The tenant is the one the key belongs to: do not send a `Tenant-Slug` header yourself. Send `Server-Slug` (the game-server slug) on every call. Item templates hidden on the wiki are never returned. How to get a key, and the error codes: [Authentication](https://l2nx.dev/api/authentication/).",
+    "description": "Item-template catalog of the game servers of your tenant (your project on the L2NX platform), for third-party integrations.\n\nAuthenticate every request with an API key of the tenant sent as `Authorization: Bearer nx_api_...`; the key needs the scope `gamedata.item-templates:read`. The tenant is the one the key belongs to: do not send a `Tenant-Slug` header yourself. Send `Server-Slug` (the game-server slug) on every call. Item templates hidden by the tenant are never returned. How to get a key, and the error codes: [Authentication](https://l2nx.dev/api/authentication/).",
     "title": "nx-gamedata — Integration API",
     "version": "v1"
   },
@@ -261,7 +261,7 @@
     },
     "/gamedata/v1/integration/item-templates/{id}": {
       "get": {
-        "description": "Single visible item template. A template hidden on the wiki answers 404, same as an unknown id.",
+        "description": "Single visible item template. A template hidden by the tenant answers 404, same as an unknown id.",
         "operationId": "get",
         "parameters": [
           {
