@@ -14,6 +14,28 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.165.0, nx-gs-gd-sync-core 0.23.0: shop catalog (`ShopProvider`), `BuyFromShopCommand`
+
+Additive: nothing is renamed or removed, a host that does nothing keeps working. A host without the provider publishes
+no shops, and a host without a handler answers the new command `UNSUPPORTED_COMMAND`. Take the api and gd-sync-core
+together: gd-sync-core registers the new entity.
+
+- **New game data provider `ShopProvider`** (entity `shop`, record `Shop` in the package
+  `app.l2nx.gs.adapter.api.kafka.sync.gd.shop`; the shared types are in `domain.shop`). One record per shop your engine
+  loaded, as it applies it (overlays and rate multipliers included): exchange lists, NPC buy lists and limit shops,
+  with their entries and the ways a player opens the shop in the game. The entry id is the id the game protocol uses to
+  buy that entry. `id` is unique only within the shop `type`. Until the engine has loaded its shops `snapshot()` returns
+  `null`; an empty collection means the server has no shops, and the platform deletes every shop of that server.
+  Register the provider in `META-INF/services` like the other game data providers.
+- **New command `BuyFromShopCommand`** (package `kafka.commands.shop`): buys an entry of a shop `count` times for a
+  character out of the game. This release ships the contract only: no handler is required, and a host without one
+  answers `UNSUPPORTED_COMMAND`. A host that implements it checks the live ingredients against
+  `expectedIngredients` (`PRICE_CHANGED` when they differ), takes the ingredients and the app fee, gives the products
+  and answers `BuyFromShopResult` with what was paid, the fee and what was received. Every refusal comes before
+  anything is spent and carries a `ShopPurchaseRefusalReason` under `BuyFromShopRefusal.REASON`; `INSUFFICIENT_FEE`
+  also carries the required fee under `BuyFromShopRefusal.APP_FEE`. A retry with the same `idempotencyKey` never buys
+  twice.
+
 ## nx-gs-adapter-api 0.164.1, core 0.69.1: the fee standard (`Fee`)
 
 Breaking at source level for code that uses the members below, and on the wire for the mail, enchant, attribute enchant

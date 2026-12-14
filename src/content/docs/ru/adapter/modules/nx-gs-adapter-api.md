@@ -42,7 +42,7 @@ Java 8. Тег релиза `api/vX.Y.Z`. Версии — на
 `ArmorSetTemplateProvider`, `SoulCrystalProvider`, `ExperienceLevelProvider`, `ClassTemplateProvider`,
 `InstanceTemplateProvider`, `GearScoreRulesetProvider`, `ItemOptionProvider`, `AugmentationTargetGroupProvider`,
 `LifeStoneProvider`, `FishingBaitProvider`, `FishingRodProvider`, `FishingShotProvider`, `LocationProvider`,
-`EnchantScrollProvider`, `EnchantSupportItemProvider`, `AttributeStoneProvider`.
+`EnchantScrollProvider`, `EnchantSupportItemProvider`, `AttributeStoneProvider`, `ShopProvider`.
 
 Пока данные не загружены, провайдер возвращает `null` из `snapshot()`. Пустая коллекция (пустой `Optional` у
 `GearScoreRulesetProvider`) значит, что каталог пуст, и платформа удаляет все строки этой сущности для сервера.
