@@ -58,8 +58,8 @@ Weights are not published, and vote counts and scores are not shown to anyone. T
 and the monthly vote count starts over at the beginning of each UTC month. An extra vote never counts against a
 project.
 
-Paid placements are shown in a separate block marked as sponsored. They buy visibility, not position: a promoted
-project keeps its honest place in the rating.
+A project can have a tier: ELITE, VIP or PARTNER. Its row is highlighted in the rating and in the announcements, and
+its openings come first on the home page. A tier never changes the place in the rating.
 
 Only you see your votes: the vote feed returns the votes of the project the API key belongs to.
 
