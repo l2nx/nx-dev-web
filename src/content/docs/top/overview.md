@@ -18,7 +18,7 @@ listed, cannot receive votes.
 
 1. You send the player to your [vote link](/top/vote-link/): `https://l2nx.top/{tenantSlug}/vote`, usually with a `ref`
    that identifies the player on your side.
-2. The player passes a Cloudflare Turnstile check and votes. Players do not need an account on l2nx.top.
+2. The player passes a bot check and votes. Players do not need an account on l2nx.top.
 3. The vote is recorded with your `ref` returned exactly as you sent it, and delivered to you:
    - pushed to your endpoint as the [`vote.created` webhook](/top/webhooks/), and
    - available in the vote feed of the [Integration API](/api/overview/) under your API key.
