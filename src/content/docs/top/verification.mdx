@@ -1,0 +1,75 @@
+---
+title: Verification
+description: Place an L2NX.TOP banner on your site, pass verification and get PARTNER status for your project.
+---
+
+import VerificationBanners from '../../../components/VerificationBanners.astro';
+
+Verification confirms that a project card on [l2nx.top](https://l2nx.top) belongs to you. You place an L2NX.TOP
+banner with a link carrying your code on your site, we verify the page, confirm your site for the card and give the
+project PARTNER status.
+
+## What PARTNER status gives
+
+- Placed above regular projects in the announcements of its day.
+- A highlighted row in announcement lists.
+- Announcement tracking tuned to your site: server openings reach l2nx.top more accurately and faster than through
+  the general algorithm.
+
+No expiry: the status stays while the banner is in place.
+
+After verification the project also gets the name and the logo from your request, if you sent them.
+
+## How to pass verification
+
+1. **Send a request** to [support@l2nx.app](mailto:support@l2nx.app?subject=%5BL2NX.TOP%20VERIFICATION%5D) using
+   the [request template](#request-template).
+2. **Get the email with your code.** It has the code of your request, a recommended banner with ready HTML and a link
+   to this page. Every new request gets a new code; the code of an older request does not work for it.
+3. **Place a banner** on the page named in your request: the one from the email, or any banner below. The link in the
+   email opens this page with `#code=…&slug=…`, so the HTML below already carries your code.
+4. **Reply to the email** without changing the subject: "Banner placed". We verify the page and give the project
+   PARTNER status, usually within a day.
+
+If verification fails, we reply with the reason. Fix it and reply again: the code stays the same.
+
+## Banners
+
+Pick a language and a banner, then copy its HTML and paste it into your page as is. Banners of the `vote` category
+lead to the voting page of your project, the others to its page on l2nx.top.
+
+<VerificationBanners requestHref="#request-template" />
+
+## Verification rules
+
+- **Your site.** The page is on the main domain of your project card: the home page, or a page the home page links
+  to. `www.` counts only if your domain redirects to it.
+- **HTTPS.** The page opens over HTTPS with a valid certificate.
+- **In the HTML.** The link and the image are in the HTML of the page as the server sends it. A banner inserted by
+  JavaScript does not count.
+- **Your code.** The link leads to `l2nx.top` and carries the `b` parameter with the code of your request. Its `rel`
+  attribute and the slug in the link do not matter.
+- **Our image.** The image inside the link loads from `https://static.l2nx.top/banners/`. A copy of the banner on your
+  own host does not count.
+- **Not user content.** A banner in a forum post, a comment or a user profile does not count.
+
+## Request template
+
+Send it to [support@l2nx.app](mailto:support@l2nx.app?subject=%5BL2NX.TOP%20VERIFICATION%5D) from any address, with
+the subject `[L2NX.TOP VERIFICATION]`:
+
+```text
+Subject: [L2NX.TOP VERIFICATION]
+
+Main domain: example.com
+Banner page: https://example.com/vote
+Project name (optional): Example
+Logo (optional): attached
+```
+
+- **Main domain**: the site of your project card on l2nx.top.
+- **Banner page**: where the banner will be, on that domain.
+- **Project name**: if the card should show another name.
+- **Logo**: an image file attached to the request, if the card should show your logo.
+
+The email with your code comes to the address the request was sent from.

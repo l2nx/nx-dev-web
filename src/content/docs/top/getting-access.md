@@ -24,7 +24,8 @@ Write to [support@l2nx.app](mailto:support@l2nx.app) and include:
 - a technical contact for delivery problems.
 
 If you do not know the slugs of your project or servers for [vote links](/top/vote-link/), ask in the same message.
-Support may ask you to confirm that you own the project.
+The API key and the webhook are issued to the sender who passed [verification](/top/verification/): send the request
+in reply to your verification email, or pass verification first.
 
 ## What you get
 
