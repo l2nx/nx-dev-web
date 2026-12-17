@@ -107,6 +107,7 @@ export default defineConfig({
           label: 'L2NX.TOP',
           items: [
             'top/overview',
+            'top/verification',
             'top/vote-link',
             'top/webhooks',
             'top/getting-access',
