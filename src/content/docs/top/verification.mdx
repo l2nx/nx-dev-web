@@ -1,37 +1,66 @@
 ---
 title: Verification
-description: Place an L2NX.TOP banner on your site, pass verification and get PARTNER status for your project.
+description: Pass verification to make a project card on l2nx.top yours. With an L2NX.TOP banner the project gets PARTNER status.
 ---
 
 import VerificationBanners from '../../../components/VerificationBanners.astro';
 
-Verification confirms that a project card on [l2nx.top](https://l2nx.top) belongs to you. You place an L2NX.TOP
-banner with a link carrying your code on your site, we verify the page, confirm your site for the card and give the
-project PARTNER status.
+We take most projects on [l2nx.top](https://l2nx.top) ourselves from the large Lineage 2 announcers and tops: such a
+project sits in the catalog, and we do not know who owns it. Verification confirms that a project card belongs to
+you. A verified project ranks higher, and with an L2NX.TOP banner on its site it gets PARTNER status.
 
-## What PARTNER status gives
+## Project levels
+
+Every level gets everything the levels below it have. Within a day, projects are ordered the same way.
+
+| Level            | How to get it             | What it gives                                                                      |
+| ---------------- | ------------------------- | ---------------------------------------------------------------------------------- |
+| ELITE            | Purchase                  | Gold highlight, openings first on the home page                                    |
+| VIP              | Purchase                  | Red highlight, on the home page after ELITE                                        |
+| PARTNER          | L2NX.TOP banner on a site | Everything in [PARTNER status](#what-partner-status-gives)                         |
+| Verified         | Any method below          | Above projects from other sites, edits and new servers on request, vote rating spot |
+| From other sites | Added by us               | The project in the catalog and voting                                              |
+
+The level does not change the place in the vote rating: only votes decide it.
+
+### What PARTNER status gives
 
 - Placed above regular projects in the announcements of its day.
-- A highlighted row in announcement lists.
+- A highlighted row in announcement lists, a place at the top of the "Opening today" block and higher in site search.
 - Announcement tracking tuned to your site: server openings reach l2nx.top more accurately and faster than through
   the general algorithm.
 
 No expiry: the status stays while the banner is in place.
 
-After verification the project also gets the name and the logo from your request, if you sent them.
+## Verification methods
+
+| Method                     | What to do                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| L2NX.TOP banner            | Place a banner with your code by the [rules](#banner-verification-rules). Gives PARTNER status at once |
+| DNS record                 | Add a TXT record `l2nx-verify=your-code` to the project domain                                      |
+| File or tag on the site    | Put a file `/l2nx-verify-your-code.txt` or a tag `<meta name="l2nx-verify" content="your-code">`    |
+| Email from project address | Write to us from an address on the project domain, for example `admin@your-project.com`             |
+
+If the project has no domain of its own, a post with the code in the project's official Telegram or Discord, linked
+from its site, works. We do not accept emails from third-party addresses without the code, or admin panel
+screenshots.
 
 ## How to pass verification
 
-1. **Send a request** to [support@l2nx.app](mailto:support@l2nx.app?subject=%5BL2NX.TOP%20VERIFICATION%5D) using
-   the [request template](#request-template).
-2. **Get the email with your code.** It has the code of your request, a recommended banner with ready HTML and a link
-   to this page. Every new request gets a new code; the code of an older request does not work for it.
-3. **Place a banner** on the page named in your request: the one from the email, or any banner below. The link in the
-   email opens this page with `#code=…&slug=…`, so the HTML below already carries your code.
-4. **Reply to the email** without changing the subject: "Banner placed". We verify the page and give the project
-   PARTNER status, usually within a day.
+1. **Send a request** using the [request template](#request-template) through any channel:
+   - email [support@l2nx.app](mailto:support@l2nx.app?subject=%5BL2NX.TOP%20VERIFICATION%5D) with the subject
+     `[L2NX.TOP VERIFICATION]`;
+   - Telegram [@l2nx_support](https://t.me/l2nx_support);
+   - [Discord](https://discord.com/users/1582514063911424075).
+2. **Get your code.** We reply in the same channel: the code of your request and the method that suits your project
+   best. For a banner, an email comes with a recommended banner, ready HTML and a link to this page. Every new request
+   gets a new code; the code of an older request does not work for it.
+3. **Place the code** by the method you chose. The link in the email opens this page with `#code=…&slug=…`, so the
+   banner HTML below already carries your code.
+4. **Tell us** the code is in place: by email, reply without changing the subject. We verify and turn the level on,
+   usually within a day. The DNS record, file and tag can go after a week; the banner must stay.
 
-If verification fails, we reply with the reason. Fix it and reply again: the code stays the same.
+If verification fails, we reply with the reason. Fix it and write again: the code stays the same.
 
 ## Banners
 
@@ -40,7 +69,7 @@ lead to the voting page of your project, the others to its page on l2nx.top.
 
 <VerificationBanners requestHref="#request-template" />
 
-## Verification rules
+## Banner verification rules
 
 - **Your site.** The page is on the main domain of your project card: the home page, or a page the home page links
   to. `www.` counts only if your domain redirects to it.
@@ -55,21 +84,27 @@ lead to the voting page of your project, the others to its page on l2nx.top.
 
 ## Request template
 
-Send it to [support@l2nx.app](mailto:support@l2nx.app?subject=%5BL2NX.TOP%20VERIFICATION%5D) from any address, with
-the subject `[L2NX.TOP VERIFICATION]`:
-
 ```text
 Subject: [L2NX.TOP VERIFICATION]
 
 Main domain: example.com
+Method: banner, DNS, file, tag or project email
 Banner page: https://example.com/vote
 Project name (optional): Example
 Logo (optional): attached
 ```
 
 - **Main domain**: the site of your project card on l2nx.top.
-- **Banner page**: where the banner will be, on that domain.
+- **Method**: one of the [verification methods](#verification-methods); leave it empty if you are not sure.
+- **Banner page**: where the banner will be, on that domain; for a banner only.
 - **Project name**: if the card should show another name.
 - **Logo**: an image file attached to the request, if the card should show your logo.
 
-The email with your code comes to the address the request was sent from.
+After verification the project gets the name and the logo from your request, if you sent them.
+
+## If the code is removed
+
+- The banner is removed: PARTNER status goes, the project stays verified.
+- The site changes owner or domain: verification goes, the project data stays in the catalog.
+- Someone else's project was verified or the code was faked: the project leaves the catalog under the
+  [catalog rules](https://l2nx.top/en/help/owners/rules).
