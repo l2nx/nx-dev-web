@@ -14,6 +14,29 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.168.0, core 0.71.0: candidate lifetime
+
+A candidate of item augmentation is applicable only for a server-wide lifetime after its roll, 5 minutes by default.
+Breaking at source and binary level for a host that builds an `AugmentationCandidateRow`, calls `pruneOld()` or the
+constructors of `RollItemAugmentationResult` and `AugmentationCandidate`. On the wire the new fields are required for
+a reader on this api: a consumer on 0.168.0 cannot read a `CANDIDATE` roll or a check candidate from a host on 0.167.0,
+so upgrade the host before or together with its consumer. No db-migrations
+bump: the column `rolled_at` exists since db-migrations 0.11.0.
+
+- **`AugmentationCandidateRow` requires `rolledAt`** (`Instant`): set it to your clock at the roll. The row keeps whole
+  seconds (a fraction is dropped), the store writes it into `rolled_at` instead of its own clock, and `find` returns it.
+- **`NxAugmentationCandidates.pruneOld(Duration age)` replaces `pruneOld()` and the `RETENTION` constant:** pass
+  `AppRules.character().itemAugmentation().candidateTtl()`. A row whose roll receipt is still open stays, as before.
+- **New app setting `app.character.item-augmentation.candidate-ttl-seconds`** (30 to 3600, default 300), read as
+  `ItemAugmentationRules.candidateTtl()`; see [configuration](/adapter/configuration/#app-settings-file). Add it to a
+  copy of `l2nx-app.properties` you maintain. The validity rule of a stored row gains one condition: `rolledAt` plus the
+  lifetime has not passed. A row past it is stale like any other: the check does not return it and the apply answers
+  `CANDIDATE_CHANGED`.
+- **`RollItemAugmentationResult.candidateExpiresAt`** (`Instant`): the candidate's `rolledAt` plus the lifetime, set
+  exactly with `outcome = CANDIDATE` (the constructor rejects any other pairing). **`AugmentationCandidate.expiresAt`**
+  (`Instant`, required): the same value for the stored row the check returns. Both constructors take the new value as
+  their last parameter; the builders get `candidateExpiresAt(...)` and `expiresAt(...)`.
+
 ## nx-gs-adapter-api 0.167.0, core 0.70.0, db-migrations 0.11.0: item augmentation from the app, `LIFE_STONE`
 
 Breaking at source and binary level only for code that calls the `CharacterSettings` constructor; the rest is

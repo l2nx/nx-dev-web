@@ -311,10 +311,13 @@ A host without item augmentation answers `UNSUPPORTED_COMMAND`.
 
 An embedded host keeps the candidate in the adapter through `NxAdapter.augmentationCandidates()`
 (`NxAugmentationCandidates`), so a paid candidate survives a restart: `put` stores the character's candidate in your
-transaction, `find` reads it, `delete` and `deleteIfRollKey` remove it, and `pruneOld()` drops rows older than 30 days
-whose roll is settled; call it next to the command receipts' `pruneOld()`. Like the receipts, the store never commits
-your connection, and every call throws until the adapter schema is migrated. It holds no game rule: whether a stored
-candidate still fits the item is your check.
+transaction with `rolledAt` set to your clock at the roll (whole seconds), `find` reads it, `delete` and
+`deleteIfRollKey` remove it, and `pruneOld(age)` drops rows rolled more than `age` ago whose roll is settled: pass
+`AppRules.character().itemAugmentation().candidateTtl()` and call it next to the command receipts' `pruneOld()`. Like
+the receipts, the store never commits your connection, and every call throws until the adapter schema is migrated. It
+holds no game rule: whether a stored candidate still fits the item and is younger than `candidateTtl()` is your check;
+the roll reply's `candidateExpiresAt` and the check's `AugmentationCandidate.expiresAt` are `rolledAt` plus that
+lifetime.
 
 ## Clan divisions
 
