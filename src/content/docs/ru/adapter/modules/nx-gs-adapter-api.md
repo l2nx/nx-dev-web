@@ -58,7 +58,8 @@ Java 8. Тег релиза `api/vX.Y.Z`. Версии — на
 Три провайдера аугментации описывают каталог, из которого сервер роллит: все опции предметов, загруженные движком
 (у опций аугментации и заточки одно пространство id), группы шаблонов предметов с одинаковым роллом и каждый life
 stone с группами, которые он принимает, и вероятностью каждой опции по слотам. Эти вероятности сервер считает своим же
-кодом ролла; платформа хранит их как есть.
+кодом ролла; платформа хранит их как есть. Тот же реестр камней жизни даёт шаблону предмета подтип:
+`ItemTemplate.etcItemType` предмета из реестра — `LIFE_STONE` (`etcItemType()` его записи).
 
 Два провайдера заточки описывают реестр заточки сервера: каждый предмет, который движок принимает в окне заточки как
 свиток заточки или предмет поддержки заточки, с типом предмета и грейдом, которые он точит, и уровнями заточки, которые
@@ -214,7 +215,7 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 ### Комиссия за команды из приложения
 
 Сервер может брать предмет за действие из приложения: `AppRules.character().itemEnchant().attemptFee()` — за каждую
-попытку заточки, `AppRules.character().itemAttribute().attemptFee()` — за каждую попытку вставки атрибута, `AppRules.mail().sendFee()` — за каждое письмо, которое отправляет `SendPlayerMailCommand`,
+попытку заточки, `AppRules.character().itemAttribute().attemptFee()` — за каждую попытку вставки атрибута, `AppRules.character().itemAugmentation().rollFee()` — за каждый ролл аугментации, `AppRules.mail().sendFee()` — за каждое письмо, которое отправляет `SendPlayerMailCommand`,
 `AppRules.mail().acceptFee()` — за каждый `AcceptMailCommand`. Каждая комиссия — `FeeRules`: `enabled()`,
 `itemTemplateId()` и `itemTemplateCount()`, оба заданы, когда комиссия включена (ключи `<префикс>-fee.*` в
 [файле настроек приложения](/ru/adapter/configuration/#файл-настроек-приложения), по умолчанию выключены). Хост берёт комиссию
@@ -222,25 +223,26 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 списывают дважды, а отклонённая команда ничего не берёт. Проверяйте комиссию вместе с тем, что команда сама берёт из
 того же предмета (свиток заточки, вложенная адена, наложенный платёж), и отказывайте с `INSUFFICIENT_FEE` до того,
 как что-то взято, с extension `appFee` (комиссия, которую запросила команда, объект `Fee`; ключ — константа
-`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `SendPlayerMailRefusal` и `AcceptMailRefusal`); попытка заточки
-платит при любом исходе. Адаптер не знает шаблонов предметов, поэтому предмет комиссии проверяет хост: неизвестный ему предмет или предмет,
+`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `ItemAugmentationRefusal`, `SendPlayerMailRefusal` и
+`AcceptMailRefusal`); попытка заточки и ролл аугментации платят при любом исходе. Адаптер не знает шаблонов предметов, поэтому предмет комиссии проверяет хост: неизвестный ему предмет или предмет,
 который не складывается в стопку, — ошибка конфигурации. Пишите её в лог один раз на версию правил и отказывайте в
 команде, которая берёт комиссию, с `FEATURE_DISABLED`; никогда не выполняйте её без комиссии.
 Комиссия — только приложения: действия игрового клиента и системная почта (`SendMailCommand`) её не платят, а
 нативная плата игры за почту в адене (не комиссия приложения) остаётся как есть. Снимок настроек несёт комиссии как `FeeSettings`
-(`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`, `mail.sendFee`, `mail.acceptFee`), поэтому приложение показывает цену до
+(`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`, `character.itemAugmentation.rollFee`, `mail.sendFee`, `mail.acceptFee`), поэтому приложение показывает цену до
 действия игрока.
 
 Любая комиссия, которую команда берёт, требует или принимает, передаётся одним типом `Fee` (`domain.fee`:
 `itemTemplateId` и `itemTemplateCount`, оба положительные; нулевая комиссия — `null`, а не `Fee` с количеством `0`) под
 фиксированными именами. `appFee` — собственная комиссия приложения, `gameFee` — плата, которую игра берёт по своим
-правилам (почтовый сбор, плата за получение в мирной зоне), `<роль>AppFee` — комиссия другой стороны в той же команде
+правилам (почтовый сбор, плата за получение в мирной зоне, цена ролла аугментации), `<роль>AppFee` — комиссия другой стороны в той же команде
 (`buyerAppFee`, `sellerAppFee` приватного магазина); процентное правило — `buyerAppFeePercent` / `sellerAppFeePercent` в
 командах старта магазина и сделок. Результат сообщает комиссию, реально взятую за все попытки команды, и `null`, если
 ничего не взято (`SendPlayerMailResult` и `AcceptMailResult` несут `gameFee` и `appFee`, `EnchantItemResult` и
-`EnchantItemAttributeResult` — `appFee`, результаты приватного магазина — `buyerAppFee` и `sellerAppFee`). Согласие
-игрока на плату за получение — `AcceptMailCommand.acceptedGameFee`. Отказ кладёт требуемый `Fee` в extensions под тем же
-именем: `appFee` с `INSUFFICIENT_FEE`, `gameFee` с `RECEIVE_FEE_REQUIRED`. Метаданные комиссии события покупки в
+`EnchantItemAttributeResult` — `appFee`, `RollItemAugmentationResult` — `appFee` и `gameFee`, результаты приватного магазина — `buyerAppFee` и `sellerAppFee`). Согласие
+игрока на плату за получение — `AcceptMailCommand.acceptedGameFee`, на цену ролла —
+`RollItemAugmentationCommand.acceptedGameFee`. Отказ кладёт требуемый `Fee` в extensions под тем же именем: `appFee` с
+`INSUFFICIENT_FEE`, `gameFee` с `RECEIVE_FEE_REQUIRED` или `GAME_FEE_REQUIRED`. Метаданные комиссии события покупки в
 приватном магазине читаются через `PrivateStoreMetadata.sellerAppFee` / `buyerAppFee` (`Fee` в адене) и
 `sellerAppFeePercent` / `buyerAppFeePercent`.
 
@@ -271,6 +273,44 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 хватает лишь на часть попыток, проходят они и пачка останавливается с `INSUFFICIENT_FEE`, если ни на одну — это отказ
 `INSUFFICIENT_FEE`. Какие предметы — камни атрибута, задаёт реестр `AttributeStoneProvider`: тот же объект реестра даёт
 шаблону предмета подтип `ATTRIBUTE_STONE`. Хост без вставки атрибута отвечает `UNSUPPORTED_COMMAND`.
+
+## Аугментация предмета
+
+`RollItemAugmentationCommand` просит хост один раз применить камень жизни к предмету персонажа вне игры, как это делает
+окно аугментации игрового клиента. Команда называет предмет (`itemId`, `itemTemplateId`), камень жизни
+(`lifeStoneItemId`, `lifeStoneItemTemplateId`) и, когда движок берёт плату за ролл, `acceptedGameFee`, на которую
+согласился игрок; хост выполняет собственную проверку движка перед роллом, материалы, цену и ролл. На чистый предмет
+выпавшая аугментация вставляется сразу (`AugmentationRollOutcome.APPLIED`). На аугментированном предмете сборка с
+режимом просмотра оставляет предмет как есть и держит выпавшую аугментацию кандидатом персонажа (`CANDIDATE`): игрок
+сравнивает их и либо применяет кандидата, либо роллит снова. `RollItemAugmentationResult` несёт `outcome`,
+`previousAugmentation`, выпавшую `augmentation`, взятые `appFee` и `gameFee` и, как у заточки, `items`,
+`deletedItemIds`, `received` и `observedAt`. Каждый ролл тратит камень жизни, материалы и комиссии, что бы ни выпало.
+
+`ApplyItemAugmentationCommand` называет предмет и `candidate`, которого видел игрок; хост вставляет его, только пока
+он всё ещё кандидат персонажа, иначе отвечает `CANDIDATE_CHANGED`. У персонажа не больше одного кандидата: любой
+следующий ролл, на любом предмете и из игрового клиента тоже, заменяет или стирает его. Применение бесплатно.
+
+`CheckRollItemAugmentationCommand` называет камень жизни, предмет или оба и отвечает парами, которые движок принимает
+сейчас: `CheckRollItemAugmentationResult.entries` (`AugmentationRollEntry`: id и шаблоны предмета и камня, `materials`,
+которые ролл тратит помимо камня, `gameFee` движка, `outcome`, который даст ролл, и текущая `augmentation` предмета) и
+ожидающий `candidate` персонажа (`AugmentationCandidate`), чтобы приложение восстановило экран сравнения, даже когда
+камней жизни не осталось. Пары отбираются по тому, что подходит, а не по тому, на что хватает средств. Предмет, которого у
+персонажа нет, даёт пустые `entries`, камень жизни, которого нет, — `MATERIAL_NOT_FOUND`.
+
+Отказ несёт `ItemAugmentationRefusalReason` под `ItemAugmentationRefusal.REASON`, с `appFee` / `gameFee`, где причине
+они нужны, и приходит до того, как что-то потрачено; повтор с тем же `idempotencyKey` отвечает записанным результатом,
+а исход, который нельзя определить, — `OUTCOME_UNKNOWN`, окончательный. Настройка —
+`AppRules.character().itemAugmentation().enabled()` (ключ `app.character.item-augmentation.enabled`, по умолчанию
+выключен; `FEATURE_DISABLED`), а `AppRules.character().itemAugmentation().rollFee()` берётся за каждый ролл. Какие
+предметы — камни жизни, решает реестр `LifeStoneProvider`: тот же объект реестра даёт шаблону предмета подтип
+`LIFE_STONE`. Хост без аугментации предметов отвечает `UNSUPPORTED_COMMAND`.
+
+Встроенный хост хранит кандидата в адаптере через `NxAdapter.augmentationCandidates()` (`NxAugmentationCandidates`),
+чтобы оплаченный кандидат пережил перезапуск: `put` сохраняет кандидата персонажа в вашей транзакции, `find` читает его,
+`delete` и `deleteIfRollKey` удаляют, а `pruneOld()` убирает строки старше 30 дней, чей ролл завершён; вызывайте его
+рядом с `pruneOld()` квитанций команд. Как и квитанции, хранилище никогда не коммитит ваше соединение, а любой вызов
+бросает исключение, пока схема адаптера не мигрирована. Игровых правил в нём нет: подходит ли сохранённый кандидат к
+предмету, проверяете вы.
 
 ## Клан-дивизионы
 

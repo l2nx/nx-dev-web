@@ -14,6 +14,37 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.167.0, core 0.70.0, db-migrations 0.11.0: аугментация предмета из приложения, `LIFE_STONE`
+
+Ломает исходники и бинарную совместимость только кода, который вызывает конструктор `CharacterSettings`; остальное —
+дополнение: хост без новых обработчиков отвечает на команды `UNSUPPORTED_COMMAND`. Берите api, core и db-migrations
+вместе: core пишет кандидатов в таблицу, которую создаёт только db-migrations, и забытый подъём db-migrations стартует
+чисто и падает на первом ролле.
+
+- **Новые команды `RollItemAugmentationCommand`, `CheckRollItemAugmentationCommand` и
+  `ApplyItemAugmentationCommand`** (пакет `kafka.commands.item.augmentation`), их результаты, словарь отказов
+  `ItemAugmentationRefusalReason` и исход ролла `AugmentationRollOutcome`. Ролл на чистом предмете сразу вставляет
+  аугментацию (`APPLIED`); ролл на аугментированном предмете оставляет его как есть и сохраняет выпавшую аугментацию
+  кандидатом персонажа (`CANDIDATE`), которого вставляет применение.
+- **Новая возможность хоста `NxAdapter.augmentationCandidates()`** (`NxAugmentationCandidates`): один ожидающий
+  кандидат на персонажа в новой таблице адаптера `l2nx_augmentation_candidates`, чтобы оплаченный кандидат пережил
+  перезапуск. Правила те же, что у `NxAdapter.commandReceipts()`: методы с `Connection` идут в вашей транзакции, а
+  любой вызов бросает исключение, пока схема не мигрирована. Вызывайте её `pruneOld()` рядом с `pruneOld()` квитанций.
+- **Новый подтип предмета `EtcItemType.LIFE_STONE`**, его решает только реестр камней жизни: для предмета, который
+  публикует ваш `LifeStoneProvider`, ставьте в `ItemTemplate.etcItemType` значение `etcItemType()` его записи
+  `LifeStone`, а предмет вне реестра сохраняет подтип, который вы выводите из типа движка. Отправляйте его только после того, как значение знает
+  платформа вашего проекта; платформа, которая его не знает, пропускает шаблон предмета.
+- **`CharacterSettings` принимает пятый параметр конструктора `itemAugmentation`** (`ItemAugmentationSettings`:
+  `enabled` и обязательный `rollFee`; группа nullable: `null` от хоста, чей адаптер старше неё, читается как «на этом
+  сервере аугментации предметов нет»). Код, который вызывает конструктор, добавляет аргумент или переходит на builder,
+  в котором есть `itemAugmentation(...)`.
+- **Новые настройки приложения, по умолчанию выключены:** `app.character.item-augmentation.enabled` и
+  `app.character.item-augmentation.roll-fee.*` (`enabled`, `item-template-id`, `item-template-count`); см.
+  [конфигурацию](/ru/adapter/configuration/#файл-настроек-приложения). Добавьте их в свою копию `l2nx-app.properties`.
+  Хост, который выполняет команды, читает `AppRules.character().itemAugmentation()`.
+- db-migrations добавляет таблицу `l2nx_augmentation_candidates` (changesets
+  `0025-augmentation-candidates-table-mariadb-mysql` и `0026-augmentation-candidates-table-postgresql`).
+
 ## nx-gs-adapter-api 0.166.0: игровой налог при покупке в магазине (`gameFee`)
 
 Аддитивно: ничего не переименовано и не удалено. У `BuyFromShopCommand` ещё нет обработчика, поэтому хост, который

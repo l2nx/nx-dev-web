@@ -59,7 +59,8 @@ none.
 The three augmentation providers describe the catalog the server rolls from: every item option the engine loaded
 (augmentation and enchant options share one id space), the groups of item templates that roll the same way, and each
 life stone with the groups it accepts and the probability of every option per slot. The server computes those
-probabilities with its own roll code; the platform stores them as they are.
+probabilities with its own roll code; the platform stores them as they are. The same life stone registry gives an item
+template its subtype: `ItemTemplate.etcItemType` of a registry item is `LIFE_STONE` (`etcItemType()` of its record).
 
 The two enchant providers describe the enchant registry of the server: every item the engine accepts in the enchant
 window as an enchant scroll or an enchant support item, with the item type and grade it enchants and the enchant levels
@@ -218,7 +219,7 @@ headless session). The setting is `AppRules.character().itemEnchant().enabled()`
 ### Fees of app commands
 
 A server may charge an item for an action from the app: `AppRules.character().itemEnchant().attemptFee()` for every
-enchant attempt, `AppRules.character().itemAttribute().attemptFee()` for every attribute enchant attempt, `AppRules.mail().sendFee()` for every mail `SendPlayerMailCommand` sends and
+enchant attempt, `AppRules.character().itemAttribute().attemptFee()` for every attribute enchant attempt, `AppRules.character().itemAugmentation().rollFee()` for every augmentation roll, `AppRules.mail().sendFee()` for every mail `SendPlayerMailCommand` sends and
 `AppRules.mail().acceptFee()` for every `AcceptMailCommand`. Each is a `FeeRules`: `enabled()`, `itemTemplateId()` and
 `itemTemplateCount()`, both set whenever the fee is enabled (keys `<prefix>-fee.*` in the
 [app settings file](/adapter/configuration/#app-settings-file), off by default). The host takes the fee inside the
@@ -226,8 +227,8 @@ command, in the same unit of work as the action and its command receipt, so a re
 and a refused command takes nothing. Check the fee together with what the command itself takes of the same item (the
 enchant scroll, the attached adena, the cash on delivery) and refuse with `INSUFFICIENT_FEE` before anything is
 taken, with the extension `appFee` (the fee the command asked for, a `Fee` object; the key is a constant of
-`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `SendPlayerMailRefusal` and `AcceptMailRefusal`); an enchant
-attempt pays its fee whatever its outcome. The adapter does not know item templates, so validating the fee item is the host's: an item it
+`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `ItemAugmentationRefusal`, `SendPlayerMailRefusal` and
+`AcceptMailRefusal`); an enchant attempt and an augmentation roll pay their fee whatever their outcome. The adapter does not know item templates, so validating the fee item is the host's: an item it
 does not know or that is not stackable is a configuration error. Log it once per rules version and refuse the paid
 command with `FEATURE_DISABLED`; never run it without the fee. The fee is the app's own: the
 game client's actions and system mail (`SendMailCommand`) pay none, and the game's own mail fee in adena stays as it is.
@@ -235,17 +236,18 @@ game client's actions and system mail (`SendMailCommand`) pay none, and the game
 Every fee a command charges, demands or accepts travels as one type, `Fee` (`domain.fee`: `itemTemplateId` and
 `itemTemplateCount`, both positive; a zero fee is `null`, never a `Fee` with count `0`), under fixed names. `appFee` is
 the app's own fee, `gameFee` is a charge the game applies by its own rules (mail postage, the receive fee in a peace
-zone), and `<role>AppFee` is the fee another party pays in the same command (`buyerAppFee`, `sellerAppFee` of the private
+zone, the price of an augmentation roll), and `<role>AppFee` is the fee another party pays in the same command (`buyerAppFee`, `sellerAppFee` of the private
 store); a percent rule is `buyerAppFeePercent` / `sellerAppFeePercent` on the store start and trade commands. A result
 reports the fee actually taken, summed over every attempt of the command, and `null` when nothing was taken
 (`SendPlayerMailResult` and `AcceptMailResult` carry `gameFee` and `appFee`, `EnchantItemResult` and
-`EnchantItemAttributeResult` carry `appFee`, the private store results carry `buyerAppFee` and `sellerAppFee`). The consent
-a player gives to a receive fee is `AcceptMailCommand.acceptedGameFee`. A refusal puts the required `Fee` under the same
-name in the extensions: `appFee` with `INSUFFICIENT_FEE`, `gameFee` with `RECEIVE_FEE_REQUIRED`. The fee metadata of a
+`EnchantItemAttributeResult` carry `appFee`, `RollItemAugmentationResult` carries `appFee` and `gameFee`, the private store results carry `buyerAppFee` and `sellerAppFee`). The consent
+a player gives to a receive fee is `AcceptMailCommand.acceptedGameFee`, to the price of a roll
+`RollItemAugmentationCommand.acceptedGameFee`. A refusal puts the required `Fee` under the same name in the extensions:
+`appFee` with `INSUFFICIENT_FEE`, `gameFee` with `RECEIVE_FEE_REQUIRED` or `GAME_FEE_REQUIRED`. The fee metadata of a
 private store purchase event is read with `PrivateStoreMetadata.sellerAppFee` / `buyerAppFee` (a `Fee` in adena) and
 `sellerAppFeePercent` / `buyerAppFeePercent`.
-The settings snapshot carries the fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`, `mail.sendFee`,
-`mail.acceptFee`), so the app shows the price before the player acts.
+The settings snapshot carries the fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`,
+`character.itemAugmentation.rollFee`, `mail.sendFee`, `mail.acceptFee`), so the app shows the price before the player acts.
 
 ## Enchanting an attribute into an item
 
@@ -274,6 +276,45 @@ engine's check refuses, the cap included, is `STONE_NOT_APPLICABLE`. The setting
 only some attempts runs those and stops with `INSUFFICIENT_FEE`, one that covers none is the refusal
 `INSUFFICIENT_FEE`. Which items are attribute stones is the `AttributeStoneProvider` registry: the same registry object
 gives an item template the subtype `ATTRIBUTE_STONE`. A host without attribute enchant answers `UNSUPPORTED_COMMAND`.
+
+## Augmenting an item
+
+`RollItemAugmentationCommand` asks the host to roll a life stone once on an item of a character out of the game, as the
+game client's augmentation window does. The command names the item (`itemId`, `itemTemplateId`), the life stone
+(`lifeStoneItemId`, `lifeStoneItemTemplateId`) and, when the engine charges for the roll, the `acceptedGameFee` the
+player agreed to; the host runs its engine's own pre-roll check, materials, price and roll. On a clean item the drawn
+augmentation goes on at once (`AugmentationRollOutcome.APPLIED`). On an augmented item a build with the browse mode
+keeps the item as it is and holds the drawn augmentation as the character's candidate (`CANDIDATE`): the player
+compares the two and either applies the candidate or rolls again. `RollItemAugmentationResult` carries the `outcome`,
+the `previousAugmentation`, the drawn `augmentation`, the `appFee` and `gameFee` taken, and, as for item enchant,
+`items`, `deletedItemIds`, `received` and `observedAt`. Every roll spends its life stone, materials and fees, whatever
+it draws.
+
+`ApplyItemAugmentationCommand` names the item and the `candidate` the player saw; the host puts it on only while it is
+still the character's candidate and answers `CANDIDATE_CHANGED` otherwise. A character has at most one candidate: any
+later roll, on any item and from the game client too, replaces or clears it. Applying costs nothing.
+
+`CheckRollItemAugmentationCommand` names a life stone, an item or both and answers the pairs the engine accepts now:
+`CheckRollItemAugmentationResult.entries` (`AugmentationRollEntry`: the item and stone ids and templates, the
+`materials` a roll spends besides the stone, the engine's `gameFee`, the `outcome` a roll gives and the item's current
+`augmentation`) and the character's pending `candidate` (`AugmentationCandidate`), so the app restores the comparison
+view even when no life stone is left. Pairs are filtered by what fits, never by what the character can pay. An item the
+character does not have answers empty `entries`, a life stone it does not hold `MATERIAL_NOT_FOUND`.
+
+A refusal carries an `ItemAugmentationRefusalReason` under `ItemAugmentationRefusal.REASON`, with `appFee` /
+`gameFee` where the reason needs them, and comes before anything is spent; a retry with the same `idempotencyKey`
+answers the recorded result, and an outcome that cannot be determined is `OUTCOME_UNKNOWN`, final. The setting is
+`AppRules.character().itemAugmentation().enabled()` (key `app.character.item-augmentation.enabled`, off by default;
+`FEATURE_DISABLED`), and `AppRules.character().itemAugmentation().rollFee()` charges every roll. Which items are life
+stones is the `LifeStoneProvider` registry: the same registry object gives an item template the subtype `LIFE_STONE`.
+A host without item augmentation answers `UNSUPPORTED_COMMAND`.
+
+An embedded host keeps the candidate in the adapter through `NxAdapter.augmentationCandidates()`
+(`NxAugmentationCandidates`), so a paid candidate survives a restart: `put` stores the character's candidate in your
+transaction, `find` reads it, `delete` and `deleteIfRollKey` remove it, and `pruneOld()` drops rows older than 30 days
+whose roll is settled; call it next to the command receipts' `pruneOld()`. Like the receipts, the store never commits
+your connection, and every call throws until the adapter schema is migrated. It holds no game rule: whether a stored
+candidate still fits the item is your check.
 
 ## Clan divisions
 

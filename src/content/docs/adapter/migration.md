@@ -14,6 +14,38 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.167.0, core 0.70.0, db-migrations 0.11.0: item augmentation from the app, `LIFE_STONE`
+
+Breaking at source and binary level only for code that calls the `CharacterSettings` constructor; the rest is
+additive: a host without the new handlers answers the commands `UNSUPPORTED_COMMAND`. Take api, core and
+db-migrations together: core writes candidates into a table only db-migrations creates, and a forgotten db-migrations
+bump boots clean and fails on the first roll.
+
+- **New commands `RollItemAugmentationCommand`, `CheckRollItemAugmentationCommand` and
+  `ApplyItemAugmentationCommand`** (package `kafka.commands.item.augmentation`), their results, the refusal vocabulary
+  `ItemAugmentationRefusalReason` and the roll outcome `AugmentationRollOutcome`. A roll on a clean item puts the
+  augmentation on (`APPLIED`); a roll on an augmented item leaves it as it is and stores the drawn augmentation as the
+  character's candidate (`CANDIDATE`), which the apply puts on.
+- **New host capability `NxAdapter.augmentationCandidates()`** (`NxAugmentationCandidates`): the one pending candidate
+  per character, stored in the new adapter table `l2nx_augmentation_candidates` so a paid candidate survives a
+  restart. It follows the rules of `NxAdapter.commandReceipts()`: methods taking a `Connection` join your
+  transaction, and every call throws until the schema is migrated. Call its `pruneOld()` next to the receipts'
+  `pruneOld()`.
+- **New item subtype `EtcItemType.LIFE_STONE`**, decided only by the life stone registry: for an item your
+  `LifeStoneProvider` publishes, set `ItemTemplate.etcItemType` to `etcItemType()` of its `LifeStone` record; an item
+  the registry does not hold keeps the subtype you map from its engine type. Send it only after the platform of your project knows the value; a
+  platform that does not know it skips the item template.
+- **`CharacterSettings` takes a fifth constructor parameter `itemAugmentation`** (`ItemAugmentationSettings`:
+  `enabled` and the required `rollFee`; the group is nullable: `null` from a host whose adapter predates it, read as no
+  item augmentation on this server). Code that calls the constructor adds the argument or switches to the builder,
+  which gets `itemAugmentation(...)`.
+- **New app settings, off by default:** `app.character.item-augmentation.enabled` and
+  `app.character.item-augmentation.roll-fee.*` (`enabled`, `item-template-id`, `item-template-count`); see
+  [configuration](/adapter/configuration/#app-settings-file). Add them to a copy of `l2nx-app.properties` you maintain.
+  A host that runs the commands reads `AppRules.character().itemAugmentation()`.
+- db-migrations adds the table `l2nx_augmentation_candidates` (changesets `0025-augmentation-candidates-table-mariadb-mysql`
+  and `0026-augmentation-candidates-table-postgresql`).
+
 ## nx-gs-adapter-api 0.166.0: game tax of a shop purchase (`gameFee`)
 
 Additive: nothing is renamed or removed. `BuyFromShopCommand` has no handler yet, so a host that does nothing keeps
