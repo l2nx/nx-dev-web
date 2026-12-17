@@ -1,0 +1,291 @@
+---
+import { bannerHtml, bannerSrc, loadManifest } from '../lib/verification-banners.mjs';
+
+interface Props {
+  /** Anchor of the request template section on the page; Starlight derives it from the heading text. */
+  requestHref: string;
+}
+
+const TEXTS = {
+  en: {
+    language: 'Banner language',
+    themes: { dark: 'dark', light: 'light' },
+    code: 'Code from the email',
+    invalidCode: 'The code is 32 characters 0–9 and a–f from the email',
+    hint: 'The code and the link to this page come in the email after your request. Send the',
+    hintLink: 'request template',
+    copy: 'Copy HTML',
+    copied: 'Copied',
+  },
+  ru: {
+    language: 'Язык баннера',
+    themes: { dark: 'тёмный', light: 'светлый' },
+    code: 'Код из письма',
+    invalidCode: 'Код — 32 символа 0–9 и a–f из письма',
+    hint: 'Код и ссылку на эту страницу присылает письмо после заявки. Отправьте',
+    hintLink: 'шаблон заявки',
+    copy: 'Копировать HTML',
+    copied: 'Скопировано',
+  },
+};
+
+const { requestHref } = Astro.props;
+// Not starlightRoute: starlight-llms-txt renders English pages outside a Starlight route, where reading it throws.
+const ui = Astro.currentLocale === 'ru' ? 'ru' : 'en';
+const t = TEXTS[ui];
+const manifest = await loadManifest();
+const lang = manifest.langs.includes(ui) ? ui : manifest.langs[0];
+const selected = Math.max(
+  0,
+  manifest.banners.findIndex((banner) => banner.recommended === true),
+);
+const html = bannerHtml({ manifest, banner: manifest.banners[selected], lang, code: null, slug: null, ui });
+---
+
+<div
+  class="verification-banners not-content"
+  data-manifest={JSON.stringify(manifest)}
+  data-ui={ui}
+  data-lang={lang}
+  data-selected={selected}
+  data-copied={t.copied}
+>
+  <div class="langs" role="group" aria-label={t.language}>
+    {
+      manifest.langs.map((code) => (
+        <button type="button" class="lang" data-lang={code} aria-pressed={code === lang}>
+          {code.toUpperCase()}
+        </button>
+      ))
+    }
+  </div>
+  {
+    manifest.langs.map((code) => (
+      <ul class="tiles" data-lang={code} hidden={code !== lang}>
+        {manifest.banners.map((banner, index) => (
+          <li>
+            <button type="button" class="tile" data-index={index} aria-pressed={index === selected}>
+              <span class:list={['stage', banner.theme]}>
+                <img
+                  src={bannerSrc(banner, code)}
+                  width={banner.width}
+                  height={banner.height}
+                  alt={manifest.categories[banner.category].alt[code]}
+                  loading="lazy"
+                />
+              </span>
+              <span class="caption">
+                {banner.width} × {banner.height} · {t.themes[banner.theme]}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    ))
+  }
+  <label class="code">
+    {t.code}
+    <input type="text" autocomplete="off" spellcheck="false" aria-describedby="verification-code-error" />
+  </label>
+  <p class="error" id="verification-code-error" hidden>{t.invalidCode}</p>
+  <p class="hint">{t.hint} <a href={requestHref}>{t.hintLink}</a>.</p>
+  <pre><code>{html}</code></pre>
+  <button type="button" class="copy" disabled>{t.copy}</button>
+</div>
+
+<script>
+  import { bannerHtml, isCode, parseFragment } from '../lib/verification-banners.mjs';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.verification-banners')) {
+    // The frontmatter always renders these attributes.
+    const data = root.dataset as { manifest: string; ui: string; lang: string; selected: string; copied: string };
+    const manifest = JSON.parse(data.manifest);
+    const { ui } = data;
+    let { lang } = data;
+    let selected = Number(data.selected);
+    const { code: fragmentCode, slug } = parseFragment(window.location.hash);
+
+    const input = root.querySelector<HTMLInputElement>('.code input');
+    const error = root.querySelector<HTMLElement>('.error');
+    const hint = root.querySelector<HTMLElement>('.hint');
+    const output = root.querySelector<HTMLElement>('pre code');
+    const copy = root.querySelector<HTMLButtonElement>('.copy');
+    if (!input || !error || !hint || !output || !copy) continue;
+    const copyLabel = copy.textContent;
+    if (fragmentCode !== null) input.value = isCode(fragmentCode) ?? fragmentCode;
+
+    let snippet: string;
+
+    const showError = () => {
+      const invalid = input.value.trim() !== '' && isCode(input.value) === null;
+      error.hidden = !invalid;
+      input.setAttribute('aria-invalid', String(invalid));
+    };
+
+    const render = () => {
+      const code = isCode(input.value);
+      snippet = bannerHtml({ manifest, banner: manifest.banners[selected], lang, code, slug, ui });
+      output.textContent = snippet;
+      copy.disabled = code === null || slug === null;
+      hint.hidden = code !== null && slug !== null;
+      // A valid or emptied field clears a shown error at once; an invalid one waits (see the input listener).
+      if (code !== null || input.value.trim() === '') showError();
+    };
+
+    for (const button of root.querySelectorAll<HTMLButtonElement>('.lang')) {
+      button.addEventListener('click', () => {
+        lang = button.dataset.lang as string;
+        for (const other of root.querySelectorAll<HTMLButtonElement>('.lang')) {
+          other.setAttribute('aria-pressed', String(other === button));
+        }
+        for (const tiles of root.querySelectorAll<HTMLElement>('.tiles')) tiles.hidden = tiles.dataset.lang !== lang;
+        render();
+      });
+    }
+
+    for (const tile of root.querySelectorAll<HTMLButtonElement>('.tile')) {
+      tile.addEventListener('click', () => {
+        selected = Number(tile.dataset.index);
+        for (const other of root.querySelectorAll<HTMLButtonElement>('.tile')) {
+          other.setAttribute('aria-pressed', String(Number(other.dataset.index) === selected));
+        }
+        render();
+      });
+    }
+
+    // The error waits for the field to be left or a paste: typing a code is invalid until its last character.
+    input.addEventListener('input', (event) => {
+      render();
+      if ((event as InputEvent).inputType === 'insertFromPaste') showError();
+    });
+    input.addEventListener('change', showError);
+    input.addEventListener('blur', showError);
+
+    copy.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(snippet);
+      copy.textContent = data.copied;
+      setTimeout(() => {
+        copy.textContent = copyLabel;
+      }, 2000);
+    });
+
+    render();
+    if (fragmentCode !== null) showError();
+  }
+</script>
+
+<style>
+  .verification-banners {
+    display: grid;
+    gap: 1rem;
+    margin-block: 1.5rem;
+  }
+  .langs {
+    display: flex;
+    gap: 0.25rem;
+  }
+  button {
+    font: inherit;
+    color: var(--sl-color-white);
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--sl-color-accent);
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .lang {
+    padding: 0.25rem 0.75rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+  }
+  .tiles {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .tiles[hidden] {
+    display: none;
+  }
+  .tile {
+    min-width: 12rem;
+    max-width: 100%;
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+  .stage {
+    height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 0.75rem;
+    overflow: hidden;
+    border-radius: 0.25rem;
+  }
+  /* A dark banner is shown on a light stage and a light one on a dark stage. */
+  .stage.dark {
+    background: var(--sl-color-white);
+  }
+  .stage.light {
+    background: var(--sl-color-black);
+  }
+  .stage img {
+    max-width: 100%;
+    max-height: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+  .caption {
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+  .code {
+    display: grid;
+    gap: 0.25rem;
+    max-width: 24rem;
+    font-size: var(--sl-text-sm);
+  }
+  .code input {
+    font: inherit;
+    font-family: var(--sl-font-mono);
+    padding: 0.375rem 0.5rem;
+    color: var(--sl-color-white);
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+  }
+  .code input[aria-invalid='true'] {
+    border-color: var(--sl-color-red);
+  }
+  .error {
+    margin: 0;
+    color: var(--sl-color-red-high);
+    font-size: var(--sl-text-sm);
+  }
+  .hint {
+    margin: 0;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  pre {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+    background: var(--sl-color-gray-6);
+    border-radius: 0.375rem;
+    font-size: var(--sl-text-sm);
+  }
+  .copy {
+    justify-self: start;
+    padding: 0.375rem 1rem;
+  }
+</style>

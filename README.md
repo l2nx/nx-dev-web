@@ -10,7 +10,7 @@ integration API платформы. Сайт на [Astro Starlight](https://star
 ```bash
 pnpm install   # @l2nx/ui-bohpts из GitHub Packages: нужен токен с read:packages в user-level ~/.npmrc
 pnpm dev       # http://localhost:4321
-pnpm check     # biome + astro check + сборка с проверкой ссылок
+pnpm check     # biome + unit-тесты + astro check + сборка с проверкой ссылок
 ```
 
 ## Структура

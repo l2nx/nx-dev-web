@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "biome check . && astro check && astro build && node scripts/check-api-pages.mjs",
+    "check": "biome check . && node --test src/lib/*.test.mjs && astro check && astro build && node scripts/check-api-pages.mjs",
     "format": "biome check --write ."
   },
   "dependencies": {
