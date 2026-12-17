@@ -10,7 +10,7 @@ import { apiOperations, apiServices, specTitle } from './src/lib/openapi-specs.m
 const SITE = 'https://l2nx.dev';
 
 // One group per service: its reference page, then every operation as an anchor that scrollToOperation resolves.
-const apiServiceLinks = apiServices().map((service) => {
+const apiServiceLink = (service) => {
   const russian = new Map(apiOperations(service, 'ru').map((op) => [op.anchor, op.summary ?? op.label]));
   return {
     label: specTitle(service, 'en'),
@@ -25,7 +25,8 @@ const apiServiceLinks = apiServices().map((service) => {
       })),
     ],
   };
-});
+};
+const apiServiceLinks = apiServices().map(apiServiceLink);
 
 // The validator cannot resolve these StarlightPage routes (InvalidLinkToCustomPage); other /api/ links stay checked.
 const apiReferenceRoutes = apiServices().flatMap((service) =>
@@ -103,6 +104,19 @@ export default defineConfig({
       ],
       sidebar: [
         {
+          label: 'L2NX.TOP',
+          items: [
+            'top/overview',
+            'top/vote-link',
+            'top/webhooks',
+            'top/getting-access',
+            {
+              label: 'API',
+              items: ['api/authentication', apiServiceLink('top')],
+            },
+          ],
+        },
+        {
           label: 'User guide',
           translations: { ru: 'Руководство' },
           items: ['guide/search'],
@@ -153,10 +167,6 @@ export default defineConfig({
               items: ['wiki/articles/ai-translation'],
             },
           ],
-        },
-        {
-          label: 'L2NX.TOP',
-          items: ['top/overview', 'top/vote-link', 'top/webhooks', 'top/getting-access'],
         },
         {
           label: 'Integration API',

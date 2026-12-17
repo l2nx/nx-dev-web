@@ -29,6 +29,11 @@ maintainers know where it lives.
   sidebar without a config change; a service without `openapi/ru/<service>.json` shows its English spec on the Russian
   page. Scalar renders in the browser: the page also prints a hidden list of operations for Pagefind. Scalar's AI agent,
   telemetry, developer tools, Try-it and CDN fonts stay off (no external calls).
+- **The build depends on `static.l2nx.top`:** `VerificationBanners.astro` (imported by the synced `top/verification`
+  page) reads `https://static.l2nx.top/banners/banners.json` once per build and fails the build when it is
+  unreachable or breaks the contract; there is no fallback by design. Banner logic and the snippet format live in
+  `src/lib/verification-banners.mjs` (shared by the build and the browser, `node:test` tests in `pnpm check`); the
+  snippet text must stay byte-identical to the one in the verification email.
 - **Term by audience:** integration API pages (`api/*`) say tenant / «тенант», linked once to "your project on the L2NX
   platform"; every other page says project / «проект».
 - Palette comes from `@l2nx/ui-bohpts/theme.css` (private GitHub Packages); the accent is the logo turquoise, not the kit's.
@@ -47,5 +52,5 @@ Deferred work — GitHub issues of this repo, indexed in [`docs/TODO.md`](docs/T
 
 ## Commands
 
-`pnpm dev` · `pnpm check` (local gate: biome, astro check, build + link validation) · `pnpm format`. Deploy: push to
-`main` → `.github/workflows/deploy.yml`.
+`pnpm dev` · `pnpm check` (local gate: biome, unit tests, astro check, build + link validation) · `pnpm format`.
+Deploy: push to `main` → `.github/workflows/deploy.yml`.
