@@ -45,9 +45,10 @@ and are never published, so one client's schema does not leak to others.
 
 ## Requirements
 
-- **Java 8 or newer.** Every module except one targets Java 8 and runs on current JDKs.
+- **Java 8 or newer.** The adapter modules target Java 8 and run on current JDKs, with the exception below.
 - **Java 17 for `nx-gs-db-migrator-liquibase5`.** It is built on Liquibase 5, which needs Java 17. A game server
   host needs this migrator (see below), so a game server currently runs on Java 17 or newer.
+- **Java 21 for the `l2-protocol-*` libraries,** which the adapter itself does not need.
 - **A database connection.** A game server host registers exactly one `JdbcConnectionSource` that hands out
   connections from its existing pool. The adapter keeps its own state in `l2nx_*` tables in the game database and
   creates them itself through `nx-gs-db-migrator-liquibase5` with `org.liquibase:liquibase-core` 5.x that the host
@@ -71,8 +72,19 @@ and are never published, so one client's schema does not leak to others.
 | [`nx-gs-kafka`](/adapter/modules/nx-gs-kafka/)                                   | Lightweight Kafka client used by the other modules     |
 | [`nx-gs-commons`](/adapter/modules/nx-gs-commons/)                               | Shared utilities used by the other modules                      |
 
+The Lineage 2 wire protocols are separate libraries: packets, opcodes, keys and ciphers of the clients. The adapter does
+not depend on them, and they work without it.
+
+| Artifact                        | Purpose                                         |
+| ------------------------------- | ----------------------------------------------- |
+| `l2-protocol-codec`             | Byte reader and writer, frames, ciphers         |
+| `l2-protocol-login-c621-packet` | Login protocol, revision c621                   |
+| `l2-protocol-game-p267-packet`  | Game protocol of the High Five client           |
+| `l2-protocol-game-p557-packet`  | Game protocol of the Essence 557 client         |
+
 ## Versioning
 
 Every module has its own version and is released independently: a release tag looks like `core/v0.44.0` or
-`db-sync/v0.12.0`, and only that module is published by it. Releases of all modules are listed in the
+`db-sync/v0.12.0`, and only that module is published by it. The `l2-protocol-*` libraries share one version
+and one tag, such as `protocols/v1.0.0`. Releases of all modules are listed in the
 [changelog](/adapter/changelog/); breaking changes come with steps in the [migration guide](/adapter/migration/).
