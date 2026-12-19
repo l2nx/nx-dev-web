@@ -189,26 +189,35 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 
 ## Заточка предмета
 
-`EnchantItemCommand` просит хост сделать одну попытку заточки предмета персонажа вне игры свитком заточки и, по желанию,
-улучшающим камнем. Команда называет предмет (`itemId`, `itemTemplateId`, `expectedEnchantLevel`), свиток
-(`scrollItemId`, `scrollItemTemplateId`) и, парой, улучшающий камень; хост выполняет проверку и бросок собственной
-заточки движка, сохраняет персонажа и отвечает `EnchantItemResult`: `success`, при неудаче `failureOutcome`
-(`EnchantFailureOutcome`: `DESTROY`, `RESET`, `DECREASE`, `RETAIN`), `previousEnchantLevel` и новый `enchantLevel`
-(`null`, если предмета больше нет), полученные `received` (`ReceivedItem`, например кристаллы) и изменённые строки в
-`items` и `deletedItemIds`, чтобы платформа сразу показала предмет. Предмет, не совпадающий с названным в команде,
-отклоняется как `ITEM_CHANGED` до того, как что-либо потрачено. Повтор с тем же `idempotencyKey` отвечает записанным
-результатом; если исход определить нельзя, ответ `OUTCOME_UNKNOWN`, и команду больше не отправляют. Команда несёт
-`ownerVerified` (`OwnerVerified`); предмет с привязкой к устройству без него получает отказ `ITEM_LOCKED`.
+`EnchantItemCommand` просит хост сделать одну попытку заточки предмета персонажа свитком заточки и, по желанию,
+улучшающим камнем. Команда выполняется для персонажа в игре, чей клиент говорит на протоколе 557, и для персонажа вне
+игры: его хост загружает на одну команду, не помещая в мир. Команда называет предмет (`itemId`, `itemTemplateId`,
+`expectedEnchantLevel`), свиток (`scrollItemId`, `scrollItemTemplateId`) и, парой, улучшающий камень. Хост проигрывает
+пакеты самого клиента в обработчики пакетов самой игры (какие пакеты слать и как читать ответы, знает
+`EnchantItemScenario` из `l2-protocol-game-p557-mapper`), поэтому проверки, списания и бросок делает игра, а команда их
+не повторяет. Ответ — `EnchantItemResult`: `success`, при неудаче `failureOutcome` (`EnchantFailureOutcome`: `DESTROY`,
+`RESET`, `DECREASE`, `RETAIN`), `previousEnchantLevel` и новый `enchantLevel` (`null`, если предмета больше нет),
+полученные `received` (`ReceivedItem`, например кристаллы) и изменённые строки в `items` и `deletedItemIds`, чтобы
+платформа сразу показала предмет. Предмет, не совпадающий с названным в команде, отклоняется как `ITEM_CHANGED`. Отказ
+значит, что ничего не потрачено: после отказа игры сверьте материалы и, если какого-то не хватает, отвечайте
+`OUTCOME_UNKNOWN`. Повтор с тем же `idempotencyKey` отвечает записанным результатом. После падения и любого другого
+конца без известного исхода ответ — `OUTCOME_UNKNOWN`: оставьте receipt открытым и никогда не выполняйте команду снова.
+Команда несёт `ownerVerified` (`OwnerVerified`): `true` открывает привязку предмета к устройству для пакетов команды,
+без него обработчик игры отказывает в предмете, и ответ — `ITEM_LOCKED`.
 
-`CheckEnchantItemCommand` отвечает, какие предметы выбранный свиток может заточить сейчас:
+`CheckEnchantItemCommand` отвечает для персонажа в тех же двух случаях, какие предметы выбранный свиток может заточить
+сейчас:
 `CheckEnchantItemResult` содержит `scrollType` (`EnchantScrollType`: `REGULAR`, `BLESSED`, `SAFE`, `CURSED`), `failureOutcome` и
 `targets` (`EnchantTarget`: `itemId`, `itemTemplateId`, `enchantLevel`, `successChancePercent`, который применил бы
 движок без улучшающего камня, и `supportOptions`: все стеки улучшающих камней персонажа, подходящие этой цели с этим
 свитком, каждый со своим шансом, `EnchantSupportOption`). `scrollType`, `failureOutcome`, шансы и `supportOptions` равны
 `null`, если хост не раскрывает их до попытки; пустой `supportOptions` — ни один камень не подходит.
 
-Отказ несёт `EnchantItemRefusalReason` под `EnchantItemRefusal.REASON`. Персонаж в игре или в сессии приложения получает
-`CHARACTER_ONLINE` (headless-хост отвечает `NO_HEADLESS_SESSION`, если у персонажа нет headless-сессии). Настройка —
+Отказ несёт `EnchantItemRefusalReason` под `EnchantItemRefusal.REASON`. Персонаж в игре с клиентом другого протокола
+получает `CHARACTER_ONLINE` (headless-хост отвечает `NO_HEADLESS_SESSION`, если у персонажа нет headless-сессии).
+`CHARACTER_BUSY` — персонаж торгует (лавка или обмен, в игре или офлайн) или рыбачит (в игре или в сессии приложения),
+его держит другая команда, идёт собственная заточка игрока или лимит пакетов игры отбросил пакет команды; ничего не
+потрачено. Настройка —
 `AppRules.character().itemEnchant().enabled()` (ключ `app.character.item-enchant.enabled`, по умолчанию выключен;
 `FEATURE_DISABLED`). Хост без заточки отвечает `UNSUPPORTED_COMMAND`.
 
@@ -220,7 +229,9 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 `itemTemplateId()` и `itemTemplateCount()`, оба заданы, когда комиссия включена (ключи `<префикс>-fee.*` в
 [файле настроек приложения](/ru/adapter/configuration/#файл-настроек-приложения), по умолчанию выключены). Хост берёт комиссию
 внутри команды, в одной единице работы с действием и его receipt, поэтому повтор или падение никогда не
-списывают дважды, а отклонённая команда ничего не берёт. Проверяйте комиссию вместе с тем, что команда сама берёт из
+списывают дважды, а отклонённая команда ничего не берёт. Заточка, вставка атрибута и ролл аугментации идут пакетами клиента, поэтому их
+комиссия проверяется до записи receipt, а берётся после исхода, за сделанные попытки; отказ и исход, который игра
+оставила неизвестным, не стоят ничего. Проверяйте комиссию вместе с тем, что команда сама берёт из
 того же предмета (свиток заточки, вложенная адена, наложенный платёж), и отказывайте с `INSUFFICIENT_FEE` до того,
 как что-то взято, с extension `appFee` (комиссия, которую запросила команда, объект `Fee`; ключ — константа
 `EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `ItemAugmentationRefusal`, `SendPlayerMailRefusal` и
@@ -248,16 +259,18 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 
 ## Вставка атрибута в предмет
 
-`EnchantItemAttributeCommand` просит хост вставить атрибут в предмет персонажа вне игры камнями атрибута: до `count`
-попыток подряд одной стопкой камней, как это делает окно атрибута игрового клиента. Команда называет предмет
-(`itemId`, `itemTemplateId`), камень (`stoneItemId`, `stoneItemTemplateId`) и `count`; хост на каждой попытке
-выполняет собственные проверку, предел, шанс и бросок движка и сам останавливается. Ответ —
-`EnchantItemAttributeResult`: `attribute`, который лёг на предмет (броня получает противоположный камню), `previousPower`
-и `power`, `successCount` и `failCount`, причина остановки `stopReason` (`AttributeEnchantStopReason`: `LIMIT_REACHED`,
-`COUNT_DONE`, `STONES_EXHAUSTED`, `INSUFFICIENT_FEE`; если верны несколько — первая в этом порядке) и, как у заточки,
-`received`, `items`, `deletedItemIds` и `observedAt`. Неудачная попытка тратит свой камень и никогда не снижает
-атрибут. Любой отказ приходит до того, как что-либо потрачено; повтор с тем же `idempotencyKey` отвечает записанным
-результатом, а исход, который определить нельзя, — `OUTCOME_UNKNOWN`, окончательно.
+`EnchantItemAttributeCommand` просит хост вставить атрибут в предмет персонажа камнями атрибута: до `count`
+попыток подряд одной стопкой камней, как это делает окно атрибута игрового клиента. Она выполняется для тех же
+персонажей, что и заточка: в игре с клиентом протокола 557 или вне игры. Команда называет предмет
+(`itemId`, `itemTemplateId`), камень (`stoneItemId`, `stoneItemTemplateId`) и `count`; хост проигрывает пакеты самого
+клиента в обработчики самой игры (`EnchantItemAttributeScenario`), поэтому проверка, предел, шанс и броски — игры. Ответ
+— `EnchantItemAttributeResult`: `attribute`, который лёг на предмет (броня получает противоположный камню),
+`previousPower` и `power`, `successCount` и `failCount`, причина остановки `stopReason` (`AttributeEnchantStopReason`:
+`COUNT_DONE`, `STONES_EXHAUSTED`, `INSUFFICIENT_FEE`, если верны несколько — первая в этом порядке, и `LIMIT_REACHED`,
+когда серию оборвал предел) и, как у заточки, `received`, `items`, `deletedItemIds` и `observedAt`. Неудачная попытка
+тратит свой камень и никогда не снижает атрибут. Отказ значит, что ничего не потрачено; повтор с тем же `idempotencyKey`
+отвечает записанным результатом. Отказ после списания камней и падение — `OUTCOME_UNKNOWN`, окончательно: серия второй
+раз не выполняется.
 
 `CheckEnchantItemAttributeCommand` называет камень, предмет или оба и отвечает парами, которые подходят сейчас:
 `CheckEnchantItemAttributeResult.entries` (`AttributeEnchantEntry`: id и шаблоны предмета и камня, `attribute`, текущая
@@ -266,18 +279,19 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 раскрывает). Пара попадает в список ровно тогда, когда проходит собственная проверка движка перед попыткой, поэтому
 пары на пределе в нём нет. Неподходящая пара — пустой список, а не отказ.
 
-Отказ несёт `EnchantItemAttributeRefusalReason` под `EnchantItemAttributeRefusal.REASON`; всё, что отвергает проверка
-движка, включая достигнутый предел, — `STONE_NOT_APPLICABLE`. Настройка —
+Отказ несёт `EnchantItemAttributeRefusalReason` под `EnchantItemAttributeRefusal.REASON`; всё, в чём игра отказывает
+паре, включая достигнутый предел, — `STONE_NOT_APPLICABLE`. `CHARACTER_ONLINE` и `CHARACTER_BUSY` значат то же, что у
+заточки. Настройка —
 `AppRules.character().itemAttribute().enabled()` (ключ `app.character.item-attribute.enabled`, по умолчанию выключен;
-`FEATURE_DISABLED`), а `AppRules.character().itemAttribute().attemptFee()` берёт комиссию за каждую попытку: если её
-хватает лишь на часть попыток, проходят они и пачка останавливается с `INSUFFICIENT_FEE`, если ни на одну — это отказ
-`INSUFFICIENT_FEE`. Какие предметы — камни атрибута, задаёт реестр `AttributeStoneProvider`: тот же объект реестра даёт
-шаблону предмета подтип `ATTRIBUTE_STONE`. Хост без вставки атрибута отвечает `UNSUPPORTED_COMMAND`.
+`FEATURE_DISABLED`), а `AppRules.character().itemAttribute().attemptFee()` берёт комиссию за каждую сделанную попытку:
+если её хватает лишь на часть попыток, проходят они и пачка останавливается с `INSUFFICIENT_FEE`, если ни на одну — это
+отказ `INSUFFICIENT_FEE`. Какие предметы — камни атрибута, задаёт реестр `AttributeStoneProvider`: тот же объект реестра
+даёт шаблону предмета подтип `ATTRIBUTE_STONE`. Хост без вставки атрибута отвечает `UNSUPPORTED_COMMAND`.
 
 ## Аугментация предмета
 
-`RollItemAugmentationCommand` просит хост один раз применить камень жизни к предмету персонажа вне игры, как это делает
-окно аугментации игрового клиента. Команда называет предмет (`itemId`, `itemTemplateId`), камень жизни
+`RollItemAugmentationCommand` просит хост один раз применить камень жизни к предмету персонажа, в игре или вне её, как
+это делает окно аугментации игрового клиента. Команда называет предмет (`itemId`, `itemTemplateId`), камень жизни
 (`lifeStoneItemId`, `lifeStoneItemTemplateId`) и, когда движок берёт плату за ролл, `acceptedGameFee`, на которую
 согласился игрок; хост выполняет собственную проверку движка перед роллом, материалы, цену и ролл. На чистый предмет
 выпавшая аугментация вставляется сразу (`AugmentationRollOutcome.APPLIED`). На аугментированном предмете сборка с
@@ -288,7 +302,8 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 
 `ApplyItemAugmentationCommand` называет предмет и `candidate`, которого видел игрок; хост вставляет его, только пока
 он всё ещё кандидат персонажа, иначе отвечает `CANDIDATE_CHANGED`. У персонажа не больше одного кандидата: любой
-следующий ролл, на любом предмете и из игрового клиента тоже, заменяет или стирает его. Применение бесплатно.
+следующий ролл, на любом предмете и из игрового клиента тоже, заменяет или стирает его; ролл, которому
+отказано до трат, его не трогает. Применение бесплатно.
 
 `CheckRollItemAugmentationCommand` называет камень жизни, предмет или оба и отвечает парами, которые движок принимает
 сейчас: `CheckRollItemAugmentationResult.entries` (`AugmentationRollEntry`: id и шаблоны предмета и камня, `materials`,
@@ -298,7 +313,8 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 персонажа нет, даёт пустые `entries`, камень жизни, которого нет, — `MATERIAL_NOT_FOUND`.
 
 Отказ несёт `ItemAugmentationRefusalReason` под `ItemAugmentationRefusal.REASON`, с `appFee` / `gameFee`, где причине
-они нужны, и приходит до того, как что-то потрачено; повтор с тем же `idempotencyKey` отвечает записанным результатом,
+они нужны, и приходит до того, как что-то потрачено. `CHARACTER_ONLINE` и `CHARACTER_BUSY` значат то же, что у заточки;
+ролл отвечает `CHARACTER_BUSY` и тогда, когда собственное окно игрока в игре держит кандидата. Повтор с тем же `idempotencyKey` отвечает записанным результатом,
 а исход, который нельзя определить, — `OUTCOME_UNKNOWN`, окончательный. Настройка —
 `AppRules.character().itemAugmentation().enabled()` (ключ `app.character.item-augmentation.enabled`, по умолчанию
 выключен; `FEATURE_DISABLED`), а `AppRules.character().itemAugmentation().rollFee()` берётся за каждый ролл. Какие
