@@ -73,7 +73,7 @@ and are never published, so one client's schema does not leak to others.
 | [`nx-gs-commons`](/adapter/modules/nx-gs-commons/)                               | Shared utilities used by the other modules                      |
 
 The Lineage 2 wire protocols are separate libraries: packets, opcodes, keys and ciphers of the clients. The adapter does
-not depend on them, and they work without it.
+not depend on them. The codec and the packets work without it; the scenario and mapper libraries use `nx-gs-adapter-api`.
 
 | Artifact                        | Purpose                                         |
 | ------------------------------- | ----------------------------------------------- |
@@ -81,6 +81,8 @@ not depend on them, and they work without it.
 | `l2-protocol-login-c621-packet` | Login protocol, revision c621                   |
 | `l2-protocol-game-p267-packet`  | Game protocol of the High Five client           |
 | `l2-protocol-game-p557-packet`  | Game protocol of the Essence 557 client         |
+| `l2-protocol-game-scenario`     | Contract of playing a platform command through client packets |
+| `l2-protocol-game-p557-mapper`  | Platform commands played through the packets of the Essence 557 client |
 
 ## Versioning
 
