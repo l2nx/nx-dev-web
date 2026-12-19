@@ -68,7 +68,7 @@ it accepts. The same registry gives an item template its enchant subtype: `ItemT
 item is `etcItemType()` of its record, and enchant material outside the registry is sent as `SCROLL` or `NONE`.
 
 `GameSettingsProvider` gives the engine configuration as the engine applies it (enchant caps, attribute limits, mail
-fees, the offline private store fee, the fishing limits), so the platform knows the server's rules. The adapter calls it
+fees and limits, the offline private store fee, the fishing limits), so the platform knows the server's rules. The adapter calls it
 from its IO threads on connect and every 5 minutes; the provider builds the snapshot from the live configuration on
 every call, so a reloaded configuration reaches the platform within one period. `null` means the host is not ready
 yet; a call that throws is logged once per failure streak and retried on the next period.
@@ -236,8 +236,7 @@ is checked before the receipt is claimed and charged after the outcome, for the 
 the game left unknown charge nothing. Check the fee together with what the command itself takes of the same item (the
 enchant scroll, the attached adena, the cash on delivery) and refuse with `INSUFFICIENT_FEE` before anything is
 taken, with the extension `appFee` (the fee the command asked for, a `Fee` object; the key is a constant of
-`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `ItemAugmentationRefusal`, `SendPlayerMailRefusal` and
-`AcceptMailRefusal`); an enchant attempt and an augmentation roll pay their fee whatever their outcome. The adapter does not know item templates, so validating the fee item is the host's: an item it
+`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `ItemAugmentationRefusal` and `MailRefusal`); an enchant attempt and an augmentation roll pay their fee whatever their outcome. The adapter does not know item templates, so validating the fee item is the host's: an item it
 does not know or that is not stackable is a configuration error. Log it once per rules version and refuse the paid
 command with `FEATURE_DISABLED`; never run it without the fee. The fee is the app's own: the
 game client's actions and system mail (`SendMailCommand`) pay none, and the game's own mail fee in adena stays as it is.
@@ -252,7 +251,7 @@ reports the fee actually taken, summed over every attempt of the command, and `n
 `EnchantItemAttributeResult` carry `appFee`, `RollItemAugmentationResult` carries `appFee` and `gameFee`, the private store results carry `buyerAppFee` and `sellerAppFee`). The consent
 a player gives to a receive fee is `AcceptMailCommand.acceptedGameFee`, to the price of a roll
 `RollItemAugmentationCommand.acceptedGameFee`. A refusal puts the required `Fee` under the same name in the extensions:
-`appFee` with `INSUFFICIENT_FEE`, `gameFee` with `RECEIVE_FEE_REQUIRED` or `GAME_FEE_REQUIRED`. The fee metadata of a
+`appFee` with `INSUFFICIENT_FEE`, `gameFee` with `GAME_FEE_REQUIRED`. The fee metadata of a
 private store purchase event is read with `PrivateStoreMetadata.sellerAppFee` / `buyerAppFee` (a `Fee` in adena) and
 `sellerAppFeePercent` / `buyerAppFeePercent`.
 The settings snapshot carries the fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`,
@@ -334,6 +333,70 @@ the receipts, the store never commits your connection, and every call throws unt
 holds no game rule: whether a stored candidate still fits the item and is younger than `candidateTtl()` is your check;
 the roll reply's `candidateExpiresAt` and the check's `AugmentationCandidate.expiresAt` are `rolledAt` plus that
 lifetime.
+
+## Player mail from the app
+
+The mail of a character is acted on through six commands in `kafka.commands.mail`, all owner-scoped by `characterId`:
+`SendPlayerMailCommand`, `AcceptMailCommand`, `ReturnMailCommand`, `CancelMailCommand`, `DeleteMailCommand` and
+`ReadMailCommand`. The contract asks only for what a game client sees, so a host inside the server and a headless
+client fill it the same way. The first four carry `ownerVerified`, `deadline` and `idempotencyKey`; delete and read
+change only a flag and are idempotent without them. `SendMailCommand` (a system mail) is not part of this family.
+
+A command on an existing mail names it by `MailRef` (`domain.mail`: `mailId` and `expiresAt`). The server may give the id
+of a removed mail to a new one, so the id and the expiry are the identity, and `MailRef.equals` is
+the only comparison: the Unix seconds of `expiresAt`, capped at the maximum of `int`, so a ref read from a client
+packet matches the real expiry after 2038. A live mail under `mailId` with another expiry is `MAIL_NOT_FOUND`, and no
+packet is sent.
+
+- **Send:** `receiverName` and the nullable `receiverCharacterId`, `title`, nullable `body`, `items`
+  (`PlayerMailItem`: `itemId`, `itemTemplateId`, `count`), nullable `adena` and nullable `codAdena`. `items` hold no
+  adena stack, no duplicate `itemId` and only positive counts. A host that can resolve names answers
+  `RECEIVER_NOT_FOUND` when the name now belongs to another character than `receiverCharacterId`; a host that sees
+  only names ignores the id. The result carries `mailId` and the nullable `gameFee` and `appFee`.
+- **Accept:** `mail`, the nullable `codAdena` the player agreed to pay (`null` for none) and the nullable
+  `acceptedGameFee`. A mail that asks another amount is `COD_CHANGED` with the live amount under
+  `MailRefusal.COD_ADENA`; a game fee above the consent is `GAME_FEE_REQUIRED`; both are refused before any packet. The
+  result carries the received items (`MailItemMovement`) and the nullable fees.
+- **Return, cancel, delete:** `ReturnMailCommand` and `CancelMailCommand` carry `mail`; `DeleteMailCommand` carries
+  `mail` and `MailDeletionSide side` (in a returned mail the character is always the `RECEIVER`). The host decides
+  before the packet what the game answers with silence: a system mail or one without attachments is
+  `MAIL_NOT_RETURNABLE`, a delete of a mail with attachments is `MAIL_HAS_ATTACHMENTS`, a mail this side already
+  deleted is `OK`. A cancel after the receiver took the items is `MAIL_ALREADY_ACCEPTED`.
+- **Read:** `mail`; a mail already read answers `OK`. Delete and read answer `OK` only after the stored flag was read back.
+
+A refusal means that nothing was spent or moved. After a refusal or silence of the game the host compares the mail, its
+attachments and the character's items, by template and count, with the state before the packet: unchanged is a refusal,
+changed or not provable is `OUTCOME_UNKNOWN`, which is never executed again under the same key. The whole family shares
+one vocabulary: `MailRefusalReason` (package `kafka.commands.mail.model`; the javadoc of the enum names the
+`CommandStatus` each reason travels with) is written under `MailRefusal.REASON`, next to the extension keys of
+`MailRefusal` (`itemId`, `side`, `requiredAdena` and `availableAdena`, `requiredSlots` and `freeSlots`, `gameFee`,
+`appFee`, `codAdena`), present only when the host knows the value. A consumer of an older api that meets a reason it
+does not know on a command that spends or moves reads the outcome as unknown, never as a refusal. A host whose game
+enforces a pause between two mails answers `RATE_LIMITED` with `MAIL_SEND_TOO_SOON`.
+
+The mail events follow the same identity. `MailSentEvent` carries `mail` (`MailRef`), the nullable `sentAt` (`null`: the
+mail was seen, not its sending), the nullable `type` (`MailType`: `PLAYER` or `SYSTEM`), `returned`, `sender` and
+`receiver` (`MailParty`: nullable `characterId` and `name`), the nullable `title` and the nullable `content`
+(`MailContent`: `body`, `attachments`, `codAdena`). `content = null` means not known yet, as for a mail a headless host
+saw only in the list; an empty `attachments` means none. The sender of a system mail has no id (`characterId = null`,
+never `0` or `-1`), and its name is the author the mail was created with, `null` when it has none, never a placeholder
+the client shows. A returned mail is `PLAYER` whatever sender code the server uses. A host may send `MailSentEvent`
+again for the same mail under a new `eventId` once it knows more; a consumer notifies about or counts a mail once per
+server and `MailRef`. `MailAcceptedEvent`, `MailReturnedEvent`, `MailCancelledEvent`, `MailDeletedEvent` and
+`MailReadEvent` carry `mail` (`MailRef`) instead of a bare id; the ids of characters and the new item id in them are
+nullable. The host builds every event before it frees the mail, so the event of a deleted row still carries its expiry.
+`MailItemMovement` and `MailDeletionSide` live in `kafka.events.mail.model`.
+
+The host publishes the event of a transition whichever path caused it: the game client, a command or the expiry of the
+mail (`MailReturnedEvent`, or `MailDeletedEvent` with side `RECEIVER`). It publishes after the change is stored, also
+when no attachments moved. Send, accept, return and cancel run at most once per `idempotencyKey`: the host records the
+key before the packet, a repeat of a finished command gets the stored result, and a repeat of one whose end was not
+recorded is `OUTCOME_UNKNOWN`.
+
+`GameSettings.mail` (`MailSettings`) carries `feeAdena`, `feeAdenaPerAttachment`, `maxTitleLength`, `maxBodyLength` and
+`maxAttachments`; `null` means unknown, and a group with every field `null` says that mail works. A published snapshot
+without the `mail` group means the build has no mail. The adena a sender pays for one mail is
+`feeAdena + feeAdenaPerAttachment * attachedLines`, every attached item line counting once whatever its quantity.
 
 ## Clan divisions
 

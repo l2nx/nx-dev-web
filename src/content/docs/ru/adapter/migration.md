@@ -14,6 +14,95 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.169.0, core 0.72.0, protocols 2.4.0: почта игрока через пакеты клиента
+
+Ломает исходники кода, который использует перечисленные ниже члены, и провод для команд почты игрока, их результатов,
+шести событий почты и настроек почты. Берите api и core вместе. **Хост переключается за один релиз:** возьмите новый api,
+измените каждый член из списка и перезапустите хост на нём; не отправляйте старые и новые поля рядом. Релиз платформы,
+который читает обе формы событий, выходит первым; игровые серверы затем по одному перезапускаются на новый релиз хоста.
+`SendMailCommand` и `SendMailResult` не менялись (системная почта — не действие игрока). Старые члены удалены без
+deprecated-копии: код, который их называет, не компилируется.
+
+Контракт теперь требует только то, что видит игровой клиент (id других персонажей, содержимое непрочитанного письма и
+текстовые лимиты одного хоста в него не входят), поэтому хост внутри сервера и headless-клиент заполняют его одинаково.
+Возможность описана на [странице модуля api](/ru/adapter/modules/nx-gs-adapter-api/#почта-игрока-из-приложения).
+
+- **`MailRef`** (`domain.mail`: `mailId`, `expiresAt`) называет одно письмо в каждой команде над существующим письмом и в
+  каждом событии жизненного цикла. Сервер может отдать id удалённого письма новому, поэтому личность письма — id вместе
+  со сроком. Сравнивайте ref через `equals`, а не срок напрямую: сравниваются
+  Unix-секунды, ограниченные максимумом `int`, потому что клиентский пакет несёт знаковое 32-битное поле, и настоящий
+  срок после 2038 года никогда не совпал бы с прочитанным из пакета. Живое письмо под этим id с другим сроком —
+  `MAIL_NOT_FOUND`, хост не отправляет пакет.
+- **`SendPlayerMailCommand`:** `senderCharacterId` становится `characterId` (персонаж, который действует),
+  `recipientCharacterId` становится `receiverName` плюс nullable `receiverCharacterId`, `codPrice` становится
+  `codAdena`. У `PlayerMailItem` появляется `itemTemplateId`, строка — `itemId`, `itemTemplateId`, `count`; хост
+  отклоняет экземпляр, который теперь другого шаблона. Хост, умеющий разрешать имена, отвечает `RECEIVER_NOT_FOUND`,
+  если имя теперь принадлежит другому персонажу, чем `receiverCharacterId`; хост, видящий только имена, id игнорирует.
+  `SendPlayerMailResult` не менялся.
+- **`AcceptMailCommand`:** `receiverCharacterId` становится `characterId`; `mailId`, `expectedSenderCharacterId` и
+  `expectedCodAdena` заменены на `mail` (`MailRef`) и nullable `codAdena` — наложенный платёж, на который игрок
+  согласился (`null` — без платежа; `0` больше не значение). Письмо с другой суммой — `COD_CHANGED` с живой суммой под
+  `MailRefusal.COD_ADENA`, отказ до любого пакета. **`AcceptMailResult`** теряет `mailId` и `codPaidAdena`; `items`,
+  `gameFee` и `appFee` остаются.
+- **`ReadMailCommand`:** `mailId` становится `mail` (`MailRef`); `characterId` остаётся, это получатель.
+- **Новые команды `ReturnMailCommand`, `CancelMailCommand` и `DeleteMailCommand`** (пакет `kafka.commands.mail`),
+  привязаны к владельцу через `characterId`. Return и cancel несут `mail`, `ownerVerified`, `deadline` и
+  `idempotencyKey`; delete несёт `mail` и `MailDeletionSide side` и, как read, меняет только флаг, поэтому у него нет ни
+  ключа, ни deadline. Хост без обработчика отвечает `UNSUPPORTED_COMMAND`. Что игра ответит молчанием, хост решает до
+  пакета: системное письмо или письмо без вложений — `MAIL_NOT_RETURNABLE`, delete письма с вложениями —
+  `MAIL_HAS_ATTACHMENTS`, письмо, которое эта сторона уже удалила, — `OK`, cancel после того, как получатель забрал
+  предметы, — `MAIL_ALREADY_ACCEPTED`. В возвращённом письме персонаж всегда получатель. Delete и read отвечают `OK`
+  только после того, как сохранённый флаг прочитан обратно.
+- **Один словарь отказов: `MailRefusalReason` и `MailRefusal`** заменяют `SendPlayerMailRefusalReason`,
+  `AcceptMailRefusalReason`, `ReadMailRefusalReason` и `SendPlayerMailRefusal`, `AcceptMailRefusal`, `ReadMailRefusal`:
+  шесть классов становятся двумя, причина лежит под `MailRefusal.REASON`, а ключи extensions — `itemId`, `side`,
+  `requiredAdena` и `availableAdena`, `requiredSlots` и `freeSlots`, `gameFee`, `appFee`, `codAdena`. Javadoc enum
+  называет `CommandStatus` каждой причины. Переименованы: `RECIPIENT_NOT_FOUND`, `RECIPIENT_BLOCKED_SENDER` и
+  `RECIPIENT_GM_ONLY` становятся `RECEIVER_NOT_FOUND`, `RECEIVER_BLOCKED_SENDER` и `RECEIVER_GM_ONLY`;
+  `ITEM_NOT_TRANSFERABLE` становится `ITEM_NOT_MAILABLE`; `RECEIVE_FEE_REQUIRED` становится `GAME_FEE_REQUIRED`;
+  `RECIPIENT_INBOX_FULL` и `OUTBOX_FULL` становятся `MAILBOX_FULL`, у которого `side` говорит, чей ящик полон, и
+  отсутствует, когда хост не знает. Удалены без отдельной причины: `RECIPIENT_BANNED`, `TOO_MANY_LINES`,
+  `ATTACHMENTS_DISABLED`, `MAIL_DELIVERY_FAILED`, `OVERWEIGHT` (`INVENTORY_FULL` покрывает и предел веса, который игра
+  не отличает), `RECEIVER_DATA_UNAVAILABLE` и токен `COMMAND_EXPIRED` (прошедший deadline — статус `COMMAND_EXPIRED`
+  без причины). Сменился статус: `RECEIVE_FORBIDDEN` переходит из `FORBIDDEN` в `INVALID_STATE`, `ADENA_OVERFLOW` при
+  отправке — из `VALIDATION_FAILED` в `INVALID_STATE`. Ключей extensions `requiredWeight` и `freeWeight` больше нет.
+  `RESTORE_IN_PROGRESS` в enum нет: восстанавливающийся хост отвечает `INVALID_STATE` с этим кодом,
+  повторяемо. Новые: `COD_CHANGED`, `MAIL_ALREADY_ACCEPTED`, `MAIL_HAS_ATTACHMENTS`, `MAIL_NOT_RETURNABLE`,
+  `TEXT_TOO_LONG`, `LEVEL_TOO_LOW`, `STORE_OPEN`, `TRADE_OPEN`, `ACTIONS_DISABLED`, `MAIL_SEND_TOO_SOON` (статус
+  `RATE_LIMITED`) и остальное из таблицы в javadoc enum. Потребитель старого api, встретивший незнакомую причину на
+  команде, которая тратит или перемещает, читает исход как неизвестный, а не как отказ.
+- **После отказа или молчания игры** хост сравнивает письмо, его вложения и предметы персонажа по шаблону и количеству с
+  состоянием до пакета: без изменений — отказ, изменилось или не доказуемо — `OUTCOME_UNKNOWN`, который никогда не
+  выполняется повторно под тем же ключом.
+- **`MailSentEvent`** несёт `mail` (`MailRef`), nullable `sentAt`, nullable `type` (`MailType`: `PLAYER` или `SYSTEM`),
+  `returned`, `sender` и `receiver` (`MailParty`: nullable `characterId` и `name`), nullable `title` и nullable
+  `content` (`MailContent`: `body`, `attachments`, `codAdena`). Он заменяет `mailId`, `senderCharacterId`, `senderName`,
+  `receiverCharacterId`, `subject`, `body`, `expiresAt`, `codAmount` и `attachments`. `content = null` значит «пока не
+  известно» (headless-хост увидел письмо только в списке), пустые `attachments` — «вложений нет», `sentAt = null` —
+  письмо увидели, но не его отправку, `returned = false` ещё и значит «не известно». **У отправителя системного письма
+  `characterId = null`, а не `0` и не `-1`:** потребитель, который проверял `0` или `-1`, читает `type`; имя — автор, с
+  которым письмо создано, `null`, если автора нет, и никогда не заглушка, которую показывает клиент. Возвращённое письмо
+  — `PLAYER`, какой бы код отправителя ни использовал сервер. `codAmount = 0` («нет») теперь `content.codAdena = null`.
+- **Хост может отправить `MailSentEvent` повторно для того же письма** под новым `eventId`, когда узнает больше
+  (например, содержимое после того, как игрок открыл письмо). Потребитель уведомляет о письме или считает его один раз
+  на сервер и `MailRef`.
+- **`MailAcceptedEvent`, `MailReturnedEvent`, `MailCancelledEvent`, `MailDeletedEvent` и `MailReadEvent`** несут `mail`
+  (`MailRef`) вместо `mailId`. Id персонажей (`claimedByCharacterId`, `returnedToSenderId`, `cancelledByCharacterId`)
+  nullable вместо `long`. Хост собирает каждое событие до того, как освободит письмо, поэтому событие удалённой строки
+  всё равно несёт её срок. Ключ события остаётся id письма, 8 байт big-endian.
+- **`MailItemMovement` и `MailDeletionSide` переезжают** из `kafka.events.mail` в `kafka.events.mail.model`: поправьте
+  импорты.
+- **`ItemSnapshot.itemId` nullable** (`Long`, и `Builder.itemId(Long)`): `null` только в строке письма хоста, который не
+  видит экземпляр, везде в остальном значение есть. Вызовы с примитивным `long` компилируются через boxing, но
+  `getItemId()` меняет тип результата, поэтому перекомпилируйте и обрабатывайте `null` везде, где читаете его.
+- **`MailSettings`** (`GameSettings.mail`): каждое поле nullable (`null` = не известно), у группы появляются
+  `maxTitleLength`, `maxBodyLength` и `maxAttachments` рядом с `feeAdena` и `feeAdenaPerAttachment`. Конструктор
+  принимает boxed-значения, аргументов пять. Хост, который знает, что почта работает, но не знает ни одного числа,
+  публикует группу со всеми полями `null`; опубликованный `gamesettings` без группы значит, что в сборке почты нет.
+- **core 0.72.0** берёт id письма из `mail` для ключа партиции шести событий почты; хосту менять нечего. **protocols
+  2.4.0** добавляет пакеты почты и сценарии почты протокола 557 в `l2-protocol-game-p557-packet` и `-mapper`; хост,
+  который не использует модули протоколов, это игнорирует.
+
 ## nx-gs-adapter-api 0.168.0, core 0.71.0: срок жизни кандидата
 
 Кандидат аугментации предмета применим только в течение срока, общего для сервера и отсчитываемого от его ролла, по

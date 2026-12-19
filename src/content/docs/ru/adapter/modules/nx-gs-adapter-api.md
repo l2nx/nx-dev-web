@@ -67,7 +67,7 @@ stone с группами, которые он принимает, и вероя
 это `etcItemType()` его записи, а материал заточки вне реестра отправляется как `SCROLL` или `NONE`.
 
 `GameSettingsProvider` отдаёт конфигурацию движка в том виде, в каком движок её применяет (пределы заточки, лимиты
-атрибутов, сборы почты, сбор офлайн-режима частного магазина, лимиты рыбалки), чтобы платформа знала правила сервера.
+атрибутов, сборы и лимиты почты, сбор офлайн-режима частного магазина, лимиты рыбалки), чтобы платформа знала правила сервера.
 Адаптер вызывает его из своих IO-потоков при подключении и раз в 5 минут; провайдер собирает снимок из текущей
 конфигурации при каждом вызове, поэтому перечитанная конфигурация попадает на платформу в пределах одного периода.
 `null` значит, что хост ещё не готов; исключение пишется в лог один раз на серию сбоев, и вызов повторяется в
@@ -234,8 +234,7 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 оставила неизвестным, не стоят ничего. Проверяйте комиссию вместе с тем, что команда сама берёт из
 того же предмета (свиток заточки, вложенная адена, наложенный платёж), и отказывайте с `INSUFFICIENT_FEE` до того,
 как что-то взято, с extension `appFee` (комиссия, которую запросила команда, объект `Fee`; ключ — константа
-`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `ItemAugmentationRefusal`, `SendPlayerMailRefusal` и
-`AcceptMailRefusal`); попытка заточки и ролл аугментации платят при любом исходе. Адаптер не знает шаблонов предметов, поэтому предмет комиссии проверяет хост: неизвестный ему предмет или предмет,
+`EnchantItemRefusal`, `EnchantItemAttributeRefusal`, `ItemAugmentationRefusal` и `MailRefusal`); попытка заточки и ролл аугментации платят при любом исходе. Адаптер не знает шаблонов предметов, поэтому предмет комиссии проверяет хост: неизвестный ему предмет или предмет,
 который не складывается в стопку, — ошибка конфигурации. Пишите её в лог один раз на версию правил и отказывайте в
 команде, которая берёт комиссию, с `FEATURE_DISABLED`; никогда не выполняйте её без комиссии.
 Комиссия — только приложения: действия игрового клиента и системная почта (`SendMailCommand`) её не платят, а
@@ -253,7 +252,7 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 `EnchantItemAttributeResult` — `appFee`, `RollItemAugmentationResult` — `appFee` и `gameFee`, результаты приватного магазина — `buyerAppFee` и `sellerAppFee`). Согласие
 игрока на плату за получение — `AcceptMailCommand.acceptedGameFee`, на цену ролла —
 `RollItemAugmentationCommand.acceptedGameFee`. Отказ кладёт требуемый `Fee` в extensions под тем же именем: `appFee` с
-`INSUFFICIENT_FEE`, `gameFee` с `RECEIVE_FEE_REQUIRED` или `GAME_FEE_REQUIRED`. Метаданные комиссии события покупки в
+`INSUFFICIENT_FEE`, `gameFee` с `GAME_FEE_REQUIRED`. Метаданные комиссии события покупки в
 приватном магазине читаются через `PrivateStoreMetadata.sellerAppFee` / `buyerAppFee` (`Fee` в адене) и
 `sellerAppFeePercent` / `buyerAppFeePercent`.
 
@@ -330,6 +329,72 @@ Stop отвечает `StopAutoHuntResult`, с `stopped = false`, если ни�
 мигрирована. Игровых правил в нём нет: подходит ли сохранённый кандидат к предмету и моложе ли он `candidateTtl()`,
 проверяете вы; `candidateExpiresAt` ответа ролла и `AugmentationCandidate.expiresAt` проверки равны `rolledAt` плюс этот
 срок.
+
+## Почта игрока из приложения
+
+С почтой персонажа работают шесть команд в `kafka.commands.mail`, все привязаны к владельцу через `characterId`:
+`SendPlayerMailCommand`, `AcceptMailCommand`, `ReturnMailCommand`, `CancelMailCommand`, `DeleteMailCommand` и
+`ReadMailCommand`. Контракт требует только то, что видит игровой клиент, поэтому хост внутри сервера и headless-клиент
+заполняют его одинаково. Первые четыре несут `ownerVerified`, `deadline` и `idempotencyKey`; delete и read меняют только
+флаг и идемпотентны без них. `SendMailCommand` (системная почта) в это семейство не входит.
+
+Команда над существующим письмом называет его через `MailRef` (`domain.mail`: `mailId` и `expiresAt`). Сервер может
+отдать id удалённого письма новому, поэтому личность письма — id вместе со сроком, а единственное сравнение —
+`MailRef.equals`: Unix-секунды `expiresAt`, ограниченные максимумом `int`, поэтому ref,
+прочитанный из клиентского пакета, совпадает с настоящим сроком и после 2038 года. Живое письмо под этим `mailId` с
+другим сроком — `MAIL_NOT_FOUND`, пакет не отправляется.
+
+- **Send:** `receiverName` и nullable `receiverCharacterId`, `title`, nullable `body`, `items` (`PlayerMailItem`:
+  `itemId`, `itemTemplateId`, `count`), nullable `adena` и nullable `codAdena`. В `items` нет стопки адены, нет
+  повторяющегося `itemId` и только положительные количества. Хост, умеющий разрешать имена, отвечает
+  `RECEIVER_NOT_FOUND`, если имя теперь принадлежит другому персонажу, чем `receiverCharacterId`; хост, видящий только
+  имена, id игнорирует. Результат несёт `mailId` и nullable `gameFee` и `appFee`.
+- **Accept:** `mail`, nullable `codAdena`, на которую игрок согласился (`null` — без наложенного платежа), и nullable
+  `acceptedGameFee`. Письмо с другой суммой — `COD_CHANGED` с живой суммой под `MailRefusal.COD_ADENA`; сбор игры выше
+  согласия — `GAME_FEE_REQUIRED`; оба отказа приходят до любого пакета. Результат несёт полученные предметы
+  (`MailItemMovement`) и nullable комиссии.
+- **Return, cancel, delete:** `ReturnMailCommand` и `CancelMailCommand` несут `mail`; `DeleteMailCommand` несёт `mail` и
+  `MailDeletionSide side` (в возвращённом письме персонаж всегда `RECEIVER`). Что игра ответит молчанием, хост решает до
+  пакета: системное письмо или письмо без вложений — `MAIL_NOT_RETURNABLE`, delete письма с вложениями —
+  `MAIL_HAS_ATTACHMENTS`, письмо, которое эта сторона уже удалила, — `OK`. Cancel после того, как получатель забрал
+  предметы, — `MAIL_ALREADY_ACCEPTED`.
+- **Read:** `mail`; уже прочитанное письмо отвечает `OK`. Delete и read отвечают `OK` только после того, как сохранённый
+  флаг прочитан обратно.
+
+Отказ означает, что ничего не потрачено и не перемещено. После отказа или молчания игры хост сравнивает письмо, его
+вложения и предметы персонажа по шаблону и количеству с состоянием до пакета: без изменений — отказ, изменилось или не
+доказуемо — `OUTCOME_UNKNOWN`, который никогда не выполняется повторно под тем же ключом. Всё семейство делит один
+словарь: `MailRefusalReason` (пакет `kafka.commands.mail.model`; javadoc enum называет `CommandStatus`, с которым идёт
+каждая причина) пишется под `MailRefusal.REASON`, рядом с ключами extensions из `MailRefusal` (`itemId`, `side`,
+`requiredAdena` и `availableAdena`, `requiredSlots` и `freeSlots`, `gameFee`, `appFee`, `codAdena`), которые есть, только
+когда хост знает значение. Потребитель старого api, встретивший незнакомую причину на команде, которая тратит или
+перемещает, читает исход как неизвестный, а не как отказ. Хост, чья игра держит паузу между двумя письмами, отвечает
+`RATE_LIMITED` с `MAIL_SEND_TOO_SOON`.
+
+События почты следуют той же личности. `MailSentEvent` несёт `mail` (`MailRef`), nullable `sentAt` (`null`: письмо
+увидели, но не его отправку), nullable `type` (`MailType`: `PLAYER` или `SYSTEM`), `returned`, `sender` и `receiver`
+(`MailParty`: nullable `characterId` и `name`), nullable `title` и nullable `content` (`MailContent`: `body`,
+`attachments`, `codAdena`). `content = null` значит «пока не известно», как у письма, которое headless-хост увидел
+только в списке; пустые `attachments` значат «вложений нет». У отправителя системного письма нет id (`characterId =
+null`, не `0` и не `-1`), а имя — автор, с которым письмо создано, `null`, если автора нет, и никогда не заглушка,
+которую показывает клиент. Возвращённое письмо — `PLAYER`, какой бы код отправителя ни использовал сервер. Хост может
+отправить `MailSentEvent` повторно для того же письма под новым `eventId`, когда узнает больше; потребитель уведомляет о
+письме или считает его один раз на сервер и `MailRef`. `MailAcceptedEvent`, `MailReturnedEvent`,
+`MailCancelledEvent`, `MailDeletedEvent` и `MailReadEvent` несут `mail` (`MailRef`) вместо голого id; id персонажей и
+новый id предмета в них nullable. Хост собирает каждое событие до того, как освободит письмо, поэтому событие удалённой
+строки всё равно несёт её срок. `MailItemMovement` и `MailDeletionSide` лежат в `kafka.events.mail.model`.
+
+Хост публикует событие перехода, какой бы путь его ни вызвал: игровой клиент, команда или истечение срока письма
+(`MailReturnedEvent` или `MailDeletedEvent` со стороной `RECEIVER`). Публикует после сохранения изменения, в том числе
+когда вложения не двигались. Send, accept, return и cancel исполняются не больше одного раза на `idempotencyKey`: хост
+записывает ключ до пакета, повтор завершённой команды получает сохранённый результат, а повтор команды, чей конец не
+записан, — `OUTCOME_UNKNOWN`.
+
+`GameSettings.mail` (`MailSettings`) несёт `feeAdena`, `feeAdenaPerAttachment`, `maxTitleLength`, `maxBodyLength` и
+`maxAttachments`; `null` значит «не известно», а группа со всеми полями `null` говорит, что почта работает. Опубликованный
+снимок без группы `mail` значит, что в сборке почты нет. Адена, которую отправитель платит за одно письмо, —
+`feeAdena + feeAdenaPerAttachment * attachedLines`, каждая строка вложенного предмета считается один раз независимо от
+количества.
 
 ## Клан-дивизионы
 

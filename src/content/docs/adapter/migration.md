@@ -14,6 +14,94 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.169.0, core 0.72.0, protocols 2.4.0: player mail through the client's packets
+
+Breaking at source level for code that uses the members below, and on the wire for the player mail commands, their
+results, the six mail events and the mail settings. Take api and core together. **The host switches in one release:**
+take the new api, change every member below and restart on it; do not send old and new fields side by side. The platform
+release that reads both forms of the events goes first; game servers then restart onto the new host release one by one.
+`SendMailCommand` and `SendMailResult` did not change (a system mail is not a player's action). The old members are
+removed with no deprecated copy: code that names them fails to compile.
+
+The contract now requires only what a game client sees (ids of other characters, the content of an unopened mail and
+one host's text limits are not part of it), so a host inside the server and a headless client fill it the same way.
+The capability is described in [the api module page](/adapter/modules/nx-gs-adapter-api/#player-mail-from-the-app).
+
+- **`MailRef`** (`domain.mail`: `mailId`, `expiresAt`) names one mail in every command on an existing mail and in every
+  lifecycle event. The server may give the id of a removed mail to a new one, so the id and the expiry are the
+  identity. Compare refs with `equals`, never the expiry directly: it compares
+  Unix seconds capped at the maximum of `int`, because a client packet carries a signed 32-bit field and a real expiry
+  after 2038 would never match one read from a packet. A live mail under the id with another expiry is `MAIL_NOT_FOUND`,
+  and the host sends no packet.
+- **`SendPlayerMailCommand`:** `senderCharacterId` becomes `characterId` (the character that acts), `recipientCharacterId`
+  becomes `receiverName` plus the nullable `receiverCharacterId`, `codPrice` becomes `codAdena`. `PlayerMailItem` gains
+  `itemTemplateId`, so its line is `itemId`, `itemTemplateId`, `count`; the host refuses an instance that is now another
+  template. A host that can resolve names answers `RECEIVER_NOT_FOUND` when the name now belongs to another character
+  than `receiverCharacterId`; a host that sees only names ignores the id. `SendPlayerMailResult` did not change.
+- **`AcceptMailCommand`:** `receiverCharacterId` becomes `characterId`; `mailId`, `expectedSenderCharacterId` and
+  `expectedCodAdena` are replaced by `mail` (`MailRef`) and the nullable `codAdena`, the cash on delivery the player
+  agreed to pay (`null` for none; `0` is no longer a value). A mail that asks another amount is `COD_CHANGED` with the
+  live amount under `MailRefusal.COD_ADENA`, refused before any packet. **`AcceptMailResult`** loses `mailId` and
+  `codPaidAdena`; `items`, `gameFee` and `appFee` stay.
+- **`ReadMailCommand`:** `mailId` becomes `mail` (`MailRef`); `characterId` stays, the receiver.
+- **New commands `ReturnMailCommand`, `CancelMailCommand` and `DeleteMailCommand`** (package `kafka.commands.mail`),
+  owner-scoped by `characterId`. Return and cancel carry `mail`, `ownerVerified`, `deadline` and `idempotencyKey`;
+  delete carries `mail` and `MailDeletionSide side` and, like read, changes only a flag, so it has no key and no
+  deadline. A host without a handler answers `UNSUPPORTED_COMMAND`. The host decides before the packet what the game
+  answers with silence: a system mail or one without attachments is `MAIL_NOT_RETURNABLE`, a delete of a mail with
+  attachments is `MAIL_HAS_ATTACHMENTS`, a mail this side already deleted is `OK`, a cancel after the receiver took the
+  items is `MAIL_ALREADY_ACCEPTED`. In a returned mail the character is always the receiver. Delete and read answer
+  `OK` only after the stored flag was read back.
+- **One refusal vocabulary: `MailRefusalReason` and `MailRefusal`** replace `SendPlayerMailRefusalReason`,
+  `AcceptMailRefusalReason`, `ReadMailRefusalReason` and `SendPlayerMailRefusal`, `AcceptMailRefusal`,
+  `ReadMailRefusal`: six classes become two, with the reason under `MailRefusal.REASON` and the extension keys `itemId`,
+  `side`, `requiredAdena` and `availableAdena`, `requiredSlots` and `freeSlots`, `gameFee`, `appFee`, `codAdena`. The
+  javadoc of the enum names the `CommandStatus` of every reason. Renamed: `RECIPIENT_NOT_FOUND`, `RECIPIENT_BLOCKED_SENDER`
+  and `RECIPIENT_GM_ONLY` become `RECEIVER_NOT_FOUND`, `RECEIVER_BLOCKED_SENDER` and `RECEIVER_GM_ONLY`;
+  `ITEM_NOT_TRANSFERABLE` becomes `ITEM_NOT_MAILABLE`; `RECEIVE_FEE_REQUIRED` becomes `GAME_FEE_REQUIRED`;
+  `RECIPIENT_INBOX_FULL` and `OUTBOX_FULL` become `MAILBOX_FULL`, whose `side` says whose mailbox is full and is absent
+  when the host cannot tell. Removed with no reason of their own: `RECIPIENT_BANNED`, `TOO_MANY_LINES`,
+  `ATTACHMENTS_DISABLED`, `MAIL_DELIVERY_FAILED`, `OVERWEIGHT` (`INVENTORY_FULL` also covers a weight limit the game does
+  not tell apart), `RECEIVER_DATA_UNAVAILABLE` and the `COMMAND_EXPIRED` token (a passed deadline is the status
+  `COMMAND_EXPIRED` without a reason). Changed status: `RECEIVE_FORBIDDEN` moves from `FORBIDDEN` to `INVALID_STATE`, and
+  `ADENA_OVERFLOW` of a send from `VALIDATION_FAILED` to `INVALID_STATE`. The extension keys `requiredWeight` and
+  `freeWeight` are gone. `RESTORE_IN_PROGRESS` is not in the enum: a restoring host answers `INVALID_STATE`
+  with that code, retryable. New: `COD_CHANGED`, `MAIL_ALREADY_ACCEPTED`, `MAIL_HAS_ATTACHMENTS`, `MAIL_NOT_RETURNABLE`,
+  `TEXT_TOO_LONG`, `LEVEL_TOO_LOW`, `STORE_OPEN`, `TRADE_OPEN`, `ACTIONS_DISABLED`, `MAIL_SEND_TOO_SOON` (status
+  `RATE_LIMITED`) and the rest of the table in the enum's javadoc. A consumer of an older api that meets a reason it does
+  not know on a command that spends or moves reads the outcome as unknown, never as a refusal.
+- **After a refusal or silence of the game** the host compares the mail, its attachments and the character's items, by
+  template and count, with the state before the packet: unchanged is a refusal, changed or not provable is
+  `OUTCOME_UNKNOWN`, which is never executed again under the same key.
+- **`MailSentEvent`** carries `mail` (`MailRef`), the nullable `sentAt`, the nullable `type` (`MailType`: `PLAYER` or
+  `SYSTEM`), `returned`, `sender` and `receiver` (`MailParty`: nullable `characterId` and `name`), the nullable `title`
+  and the nullable `content` (`MailContent`: `body`, `attachments`, `codAdena`). It replaces `mailId`,
+  `senderCharacterId`, `senderName`, `receiverCharacterId`, `subject`, `body`, `expiresAt`, `codAmount` and
+  `attachments`. `content = null` means not known yet (a headless host saw the mail only in the list), an empty
+  `attachments` means none, `sentAt = null` means the mail was seen, not its sending, `returned = false` also stands for
+  not known. **The sender of a system mail has `characterId = null`, not `0` or `-1`:** a consumer that tested `0` or
+  `-1` reads `type`; the name is the author the mail was created with, `null` when it has none, never a placeholder the
+  client shows. A returned mail is `PLAYER` whatever sender code the server uses. `codAmount = 0` for none is now
+  `content.codAdena = null`.
+- **A host may send `MailSentEvent` again for the same mail** under a new `eventId` once it knows more (for example the
+  content after the player opened the mail). A consumer notifies about or counts a mail once per server and `MailRef`.
+- **`MailAcceptedEvent`, `MailReturnedEvent`, `MailCancelledEvent`, `MailDeletedEvent` and `MailReadEvent`** carry
+  `mail` (`MailRef`) instead of `mailId`. The ids of characters (`claimedByCharacterId`, `returnedToSenderId`,
+  `cancelledByCharacterId`) are nullable instead of `long`. The host builds every event before it frees the mail, so the
+  event of a deleted row still carries its expiry. The event key stays the mail id, 8 bytes big-endian.
+- **`MailItemMovement` and `MailDeletionSide` move** from `kafka.events.mail` to `kafka.events.mail.model`: fix the
+  imports.
+- **`ItemSnapshot.itemId` is nullable** (`Long`, and `Builder.itemId(Long)`): it is `null` only in a mail line of a host
+  that does not see the instance, present everywhere else. Calls with a primitive `long` still compile by boxing, but `getItemId()` changes its return type, so recompile and
+  handle `null` wherever you read it.
+- **`MailSettings`** (`GameSettings.mail`): every field is nullable (`null` = unknown) and the group gains
+  `maxTitleLength`, `maxBodyLength` and `maxAttachments` next to `feeAdena` and `feeAdenaPerAttachment`. The constructor
+  takes boxed values and five arguments. A host that knows that mail works but none of the numbers publishes the group
+  with every field `null`; a published `gamesettings` without the group means the build has no mail.
+- **core 0.72.0** reads the mail id from `mail` for the partition key of the six mail events; there is nothing to
+  change in the host. **protocols 2.4.0** adds the mail packets and the mail scenarios of protocol 557 to
+  `l2-protocol-game-p557-packet` and `-mapper`; a host that does not use the protocol modules ignores it.
+
 ## nx-gs-adapter-api 0.168.0, core 0.71.0: candidate lifetime
 
 A candidate of item augmentation is applicable only for a server-wide lifetime after its roll, 5 minutes by default.
