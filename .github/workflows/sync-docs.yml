@@ -1,0 +1,104 @@
+name: Sync docs
+
+on:
+  workflow_call:
+    inputs:
+      section:
+        required: true
+        type: string
+        description: "Portal section the caller owns, one of the sections in scripts/sync-docs.sh."
+      version:
+        required: true
+        type: string
+        description: "Version recorded with the synced pages, e.g. a release tag or `main@<sha>`."
+      ref:
+        required: false
+        type: string
+        description: "Source ref to check out. Defaults to the caller's commit."
+      runner:
+        required: false
+        type: string
+        default: '"ubuntu-latest"'
+        description: "JSON `runs-on` of both jobs. Public callers stay on GitHub-hosted runners: the org runner group refuses public repos."
+    secrets:
+      L2NX_CI_DOCS_APP_PRIVATE_KEY:
+        required: true
+        description: "Key of the GitHub App `l2nx-ci-docs`: the push to nx-dev-web."
+      NPM_TOKEN:
+        required: true
+        description: "Read token for the private @l2nx npm packages of the portal build."
+      DOCS_DENYLIST:
+        required: true
+        description: "Newline-separated ERE patterns of internal names that must never reach the public portal."
+
+permissions:
+  contents: read
+
+jobs:
+  # The portal build runs npm packages, so it has its own job without the App key.
+  check:
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    outputs:
+      portal-sha: ${{ steps.build.outputs.portal-sha }}
+    steps:
+      # Full history: the regress guard checks the source sha against the last synced one with merge-base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: l2nx/nx-dev-web
+          persist-credentials: false
+          path: portal
+          fetch-depth: 0
+
+      - name: Build the portal with the synced docs
+        id: build
+        working-directory: portal
+        env:
+          SECTION: ${{ inputs.section }}
+          VERSION: ${{ inputs.version }}
+          DOCS_DENYLIST: ${{ secrets.DOCS_DENYLIST }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: bash scripts/sync-docs.sh check "$SECTION" "$GITHUB_WORKSPACE/source" "$VERSION"
+
+  # Fails if main moved since the check without these docs: the whole sync is then re-run, check included.
+  push:
+    needs: check
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.L2NX_CI_DOCS_CLIENT_ID }}
+          private-key: ${{ secrets.L2NX_CI_DOCS_APP_PRIVATE_KEY }}
+          owner: l2nx
+          repositories: nx-dev-web
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: l2nx/nx-dev-web
+          token: ${{ steps.app-token.outputs.token }}
+          path: portal
+          fetch-depth: 0
+
+      - name: Publish docs to l2nx.dev
+        working-directory: portal
+        env:
+          SECTION: ${{ inputs.section }}
+          VERSION: ${{ inputs.version }}
+          DOCS_DENYLIST: ${{ secrets.DOCS_DENYLIST }}
+          PORTAL_SHA: ${{ needs.check.outputs.portal-sha }}
+        run: bash scripts/sync-docs.sh push "$SECTION" "$GITHUB_WORKSPACE/source" "$VERSION"

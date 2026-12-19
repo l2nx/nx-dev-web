@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# Usage: scripts/sync-docs.sh <section> <source-repo-dir> <version>
-# Env: DOCS_DENYLIST (newline-separated ERE patterns), NPM_TOKEN (private @l2nx packages for the portal build).
+# Usage: scripts/sync-docs.sh check|push <section> <source-repo-dir> <version>
+# check: builds the portal on the current main, pushes nothing, writes that main's sha as `portal-sha` to $GITHUB_OUTPUT.
+#        It runs npm code, so its job must hold no write token of this repo.
+# push:  publishes onto the main PORTAL_SHA names; fails if main has moved since.
+# Env: DOCS_DENYLIST (newline-separated ERE patterns), NPM_TOKEN (check only: private @l2nx packages for the build),
+#      PORTAL_SHA (push only: the check's portal-sha).
 set -euo pipefail
 
 die() {
@@ -8,12 +12,15 @@ die() {
   exit 1
 }
 
-[ "$#" -eq 3 ] || die "usage: scripts/sync-docs.sh <section> <source-repo-dir> <version>"
-section=$1
-version=$3
+usage="usage: scripts/sync-docs.sh check|push <section> <source-repo-dir> <version>"
+[ "$#" -eq 4 ] || die "$usage"
+mode=$1
+section=$2
+version=$4
+[ "$mode" = check ] || [ "$mode" = push ] || die "$usage"
 [ -n "$version" ] || die "version is required"
-[ -d "$2" ] || die "source repo dir not found: $2"
-source_dir=$(cd "$2" && pwd)
+[ -d "$3" ] || die "source repo dir not found: $3"
+source_dir=$(cd "$3" && pwd)
 
 case "$section" in
   adapter) excludes=(changelog.mdx) ;;
@@ -25,7 +32,8 @@ case "$section" in
 esac
 
 [ -n "${DOCS_DENYLIST:-}" ] || die "DOCS_DENYLIST is empty or unset: the denylist guard cannot be skipped"
-[ -n "${NPM_TOKEN:-}" ] || die "NPM_TOKEN is empty or unset: the portal build needs the private @l2nx packages"
+[ "$mode" = push ] || [ -n "${NPM_TOKEN:-}" ] || die "NPM_TOKEN is empty or unset: the portal build needs the private @l2nx packages"
+[ "$mode" = check ] || [ -n "${PORTAL_SHA:-}" ] || die "PORTAL_SHA is empty or unset: push publishes only onto the main a check built on"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -35,19 +43,6 @@ dst_en=src/content/docs/$section
 dst_ru=src/content/docs/ru/$section
 [ -d "$src_en" ] || die "missing $src_en"
 [ -d "$src_ru" ] || die "missing $src_ru"
-
-npmrc_file=
-cleanup() {
-  [ -z "$npmrc_file" ] || rm -f "$npmrc_file"
-}
-trap cleanup EXIT
-
-# The runner is itself a container, so the build check uses the BuildKit secret instead of bind-mounting the tree.
-npmrc_file=$(mktemp)
-printf '@l2nx:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' "$NPM_TOKEN" >"$npmrc_file"
-
-git config user.name "ci${GITHUB_REPOSITORY:+-$GITHUB_REPOSITORY}"
-git config user.email ci@l2nx.invalid
 
 src_sha=$(git -C "$source_dir" rev-parse HEAD)
 sha_file=.docs-sources/$section
@@ -96,10 +91,9 @@ denylist() {
     die "denylist match in synced $section docs; fix the pages (or file names) in the source repo"
 }
 
-# Parallel syncs of one section serialize through this retry from the current main, not a concurrency group (it cancels pending runs).
-for i in 1 2 3 4 5; do
-  git fetch -q origin main
-  git reset -q --hard origin/main
+# Exits 0 when there is nothing to publish.
+sync_tree() {
+  git reset -q --hard "$base"
   git clean -fdq -- src/content/docs .docs-sources
   guard
   mirror "$src_en" "$dst_en"
@@ -110,14 +104,41 @@ for i in 1 2 3 4 5; do
     echo "::notice::docs of $section unchanged"
     exit 0
   fi
+}
+
+git fetch -q origin main
+if [ "$mode" = check ]; then
+  base=$(git rev-parse origin/main)
+  echo "portal-sha=$base" >>"$GITHUB_OUTPUT"
+  sync_tree
+  # The runner is itself a container, so the build check uses the BuildKit secret instead of bind-mounting the tree.
+  npmrc_file=$(mktemp)
+  trap 'rm -f "$npmrc_file"' EXIT
+  printf '@l2nx:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' "$NPM_TOKEN" >"$npmrc_file"
   docker buildx build --secret id=npmrc,src="$npmrc_file" --target builder --output type=cacheonly . ||
     die "portal build failed with the synced $section docs"
-  mkdir -p .docs-sources
-  echo "$src_sha" >"$sha_file"
-  git add -A -- "$dst_en" "$dst_ru" "$sha_file"
-  git commit -q -m "docs($section): sync $version"
-  git push -q origin HEAD:main && exit 0
-  echo "push attempt $i failed, retrying from the current main"
-  sleep $((RANDOM % 10 + 5))
-done
-die "push of $section docs failed after 5 attempts"
+  exit 0
+fi
+
+# No rebase onto a newer main: that tree was never built. A moved main that already holds these docs is a no-op
+# (module tags of one release sync the same source); otherwise the whole sync is re-run.
+moved() {
+  base=$(git rev-parse origin/main)
+  sync_tree
+  die "main moved since the check built on $checked: re-run this docs sync with its check job"
+}
+
+checked=$PORTAL_SHA
+base=$checked
+sync_tree
+[ "$(git rev-parse origin/main)" = "$checked" ] || moved
+mkdir -p .docs-sources
+echo "$src_sha" >"$sha_file"
+git config user.name "ci${GITHUB_REPOSITORY:+-$GITHUB_REPOSITORY}"
+git config user.email ci@l2nx.invalid
+git add -A -- "$dst_en" "$dst_ru" "$sha_file"
+git commit -q -m "docs($section): sync $version"
+git push -q origin HEAD:main && exit 0
+git fetch -q origin main
+[ "$(git rev-parse origin/main)" = "$checked" ] || moved
+die "push of $section docs failed"

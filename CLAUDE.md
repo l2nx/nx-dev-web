@@ -19,8 +19,13 @@ maintainers know where it lives.
   `src/content/docs/{,ru/}top/**`, `src/content/docs/{,ru/}core/**`, `src/content/docs/{,ru/}wiki/**` and
   `src/content/docs/{,ru/}guide/**` are mirrored from the source repos' `docs/public/{en,ru}/` on their release (`core`,
   `wiki`, `guide`: on a change of their pages on the source trunk) by `scripts/sync-docs.sh` (denylist grep and a portal
-  build before the push). `.docs-sources/<section>` holds the sha of the last synced source; a source that is its
-  ancestor (rollback, old module tag) is skipped. Never edit these pages here: fix them in the source repo.
+  build before the push; `check` builds and `push` publishes in separate jobs, so the build never sees the App key;
+  `push` lands only onto the main `check` built on; when main has moved since and does not already hold these docs, it
+  fails and the whole sync is re-run, never rebased onto an unbuilt main).
+  The source repos call it only through the reusable `.github/workflows/sync-docs.yml@main`, so a change to either file
+  reaches every caller at once.
+  `.docs-sources/<section>` holds the sha of the last synced source; a source that is its ancestor (rollback, old
+  module tag) is skipped. Never edit these pages here: fix them in the source repo.
 - **API reference is Scalar** (`@scalar/api-reference`, bundled; `src/components/ApiReference.astro`), one
   `StarlightPage` per service and locale (`src/pages/[...locale]/api/[service]/`), plus a static `openapi.json` next to
   it. The portal sidebar is the only menu: Scalar's own sidebar and search are off, and each service's sidebar group
@@ -53,4 +58,5 @@ Deferred work — GitHub issues of this repo, indexed in [`docs/TODO.md`](docs/T
 ## Commands
 
 `pnpm dev` · `pnpm check` (local gate: biome, unit tests, astro check, build + link validation) · `pnpm format`.
-Deploy: push to `main` → `.github/workflows/deploy.yml`.
+Deploy: push to `main` → `.github/workflows/deploy.yml`; its last job bumps the image tag in the deploy repo by `sed`
+with a short-lived GitHub App token (no personal PAT, no tooling install in the job that holds the App key).
