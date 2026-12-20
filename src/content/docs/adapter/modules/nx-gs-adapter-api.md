@@ -52,6 +52,10 @@ server.
 `npcSellPrice` is what an NPC merchant pays for one unit when a player sells it, with the server's sell price modifier
 already applied; it is `null` when merchants do not buy the item. The host fills both in its templates.
 
+It also says what a player may do with the item from the app: `equippable` and `usable`, see
+[Wearing and using an item](#wearing-and-using-an-item). `null` means that the host does not know, and the app then
+offers nothing.
+
 The three fishing providers describe the gear the server accepts: every item it takes as a bait, a rod or a fishing
 shot, with the chance, fishing time and grade its fishing uses for that item. A server without fishing registers
 none.
@@ -333,6 +337,30 @@ the receipts, the store never commits your connection, and every call throws unt
 holds no game rule: whether a stored candidate still fits the item and is younger than `candidateTtl()` is your check;
 the roll reply's `candidateExpiresAt` and the check's `AugmentationCandidate.expiresAt` are `rolledAt` plus that
 lifetime.
+
+## Wearing and using an item
+
+`SetItemEquippedCommand` puts an item on or takes it off, `UseItemCommand` uses one piece of a consumable. The game client
+has one packet for both, and it toggles: sent for an item that is already on, it takes the item off. The equip command
+therefore names the wanted state, and a host answers `OK` without a packet when the item is already in it.
+
+The app shows the actions by two flags of `ItemTemplate`, and the host checks the same flags before it acts:
+
+- **`equippable`:** the client's use of the item puts it on the character. Arrows, bolts, lures, skins and pet equipment
+  are `false`.
+- **`usable`:** one use takes one piece of this very item, every skill it casts affects the character itself, and every
+  effect is harmless to offer from an app: a buff, a restore of HP, MP or CP, a removal of effects, SP, experience,
+  vitality, fame, recommendations and PC points, the karma and PK count, protection from the losses of a death, the
+  noblesse blessing, a reset of an instance entry limit, hair and face. Anything else is `false`: boxes, teleports, summons, transformations, books, and every effect the rule does not know.
+
+Both results carry the rows of every changed item, the ones pushed out of their slots included. A refusal puts an
+`ItemUseRefusalReason` under `ItemUseRefusal.REASON` and means that nothing was spent, except `OUTCOME_UNKNOWN`: after
+it the command is never run again. With `REUSE_DELAY` a host that knows the rest of the reuse adds
+`ItemUseRefusal.REUSE_REMAINING_MS`.
+
+`SetItemEquippedScenario` and `UseItemScenario` of `l2-protocol-game-p557-mapper` play the exchange. The second takes two
+things from its runner: the count of the item just before the packet, and the ids of the skills it casts on use,
+because a server may name the skill instead of the item when the reuse is not over.
 
 ## Player mail from the app
 

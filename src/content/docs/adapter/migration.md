@@ -14,6 +14,18 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.170.0, protocols 2.5.0: wearing and using an item
+
+Breaks source and binary compatibility of one constructor; the wire only gains fields. `ItemTemplate` has two new nullable
+flags, `equippable` and `usable`, which its constructor takes right after `consumable`. Code that uses
+`ItemTemplate.builder()` compiles unchanged and must be rebuilt only when it calls the constructor.
+
+- **Fill the flags** in your `ItemTemplateProvider` by the rules of the
+  [api module page](/adapter/modules/nx-gs-adapter-api/#wearing-and-using-an-item). Until you do, the app offers neither
+  action.
+- **Handle `SetItemEquippedCommand` and `UseItemCommand`** (package `kafka.commands.item.use`). A host without the handlers
+  answers `UNSUPPORTED_COMMAND`.
+
 ## nx-gs-adapter-api 0.169.0, core 0.72.0, protocols 2.4.0: player mail through the client's packets
 
 Breaking at source level for code that uses the members below, and on the wire for the player mail commands, their
