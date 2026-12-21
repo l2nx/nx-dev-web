@@ -14,6 +14,28 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.171.0, core 0.73.0, protocols 2.6.0: магазины игры из приложения
+
+Ломает исходники, бинарную совместимость и провод `BuyFromShopCommand`, у которой нигде не было обработчика, и исходники
+кода, который вызывает конструктор `CharacterSettings`. Берите api и core вместе. Хост без обработчиков отвечает
+`UNSUPPORTED_COMMAND`, а новые настройки по умолчанию выключены. Как хост обрабатывает команды:
+[страница модуля api](/ru/adapter/modules/nx-gs-adapter-api/#магазины-из-приложения).
+
+- **`BuyFromShopCommand` называет путь к магазину.** Появляются `opener` (`ShopOpener`: NPC или Community Board), `path`
+  (до 8 `ShopClick`) и `locale`; `count` становится `amount`; `appFeePercent`, `acceptedAppFee` и `acceptedGameFee`
+  удалены. Комиссию хост читает из своих настроек.
+- **`BuyFromShopResult`:** `appFee` становится списком `Fee`, пустым, когда комиссии нет; `gameFee` удалён, налог игры входит
+  в `paid`.
+- **Отказы:** `ShopRefusalReason` заменяет `ShopPurchaseRefusalReason` с другим набором причин, `BuyFromShopRefusal.GAME_FEE`
+  удалён. `BuyFromShopRefusal.APP_FEE` несёт список `Fee`.
+- **Новая команда `OpenShopCommand`** отвечает `OpenShopResult`: html-диалог или магазин, который открыл последний клик.
+- **Новая библиотека `l2-protocol-game-html`** (Java 21, jsoup) читает, кликает и очищает html-диалоги игры: нумерует
+  клики, которые называет `path`, и убирает из html bypass-ключи сервера.
+- **Настройки:** новые ключи `app.character.shop.*` в
+  [файле настроек приложения](/ru/adapter/configuration/#файл-настроек-приложения), читаются через
+  `AppRules.character().shop()`. Конструктор `CharacterSettings` принимает `shop` (`ShopSettings`) последним; код на
+  `CharacterSettings.builder()` компилируется без изменений.
+
 ## nx-gs-adapter-api 0.170.0, protocols 2.5.0: надеть и использовать предмет
 
 Ломает исходники и бинарную совместимость одного конструктора; провод только получает поля. У `ItemTemplate` два новых

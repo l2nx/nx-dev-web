@@ -14,6 +14,27 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.171.0, core 0.73.0, protocols 2.6.0: the game's shops from the app
+
+Breaks source, binary and wire compatibility of `BuyFromShopCommand`, which had no handler anywhere, and the source of
+code that calls the `CharacterSettings` constructor. Take api and core together. A host without the handlers answers
+`UNSUPPORTED_COMMAND`, and the new settings are off by default. How a host handles the commands:
+[the api module page](/adapter/modules/nx-gs-adapter-api/#shops-from-the-app).
+
+- **`BuyFromShopCommand` names the way to the shop.** It gains `opener` (`ShopOpener`: an NPC or the Community Board),
+  `path` (at most 8 `ShopClick`) and `locale`; `count` becomes `amount`; `appFeePercent`, `acceptedAppFee` and
+  `acceptedGameFee` are gone. The host reads the fee from its own settings.
+- **`BuyFromShopResult`:** `appFee` becomes a list of `Fee`, empty when none; `gameFee` is gone, the game's tax is part of
+  `paid`.
+- **Refusals:** `ShopRefusalReason` replaces `ShopPurchaseRefusalReason` with another set of reasons, and
+  `BuyFromShopRefusal.GAME_FEE` is gone. `BuyFromShopRefusal.APP_FEE` holds a list of `Fee`.
+- **New command `OpenShopCommand`** answers `OpenShopResult`: the html dialog or the shop the last click opened.
+- **New library `l2-protocol-game-html`** (Java 21, jsoup) reads, clicks and sanitizes the game's html dialogs: it numbers
+  the clicks a `path` names and takes the server's bypass keys out of the html.
+- **Settings:** new keys `app.character.shop.*` in the
+  [app settings file](/adapter/configuration/#app-settings-file), read through `AppRules.character().shop()`. The
+  `CharacterSettings` constructor takes `shop` (`ShopSettings`) last; `CharacterSettings.builder()` compiles unchanged.
+
 ## nx-gs-adapter-api 0.170.0, protocols 2.5.0: wearing and using an item
 
 Breaks source and binary compatibility of one constructor; the wire only gains fields. `ItemTemplate` has two new nullable

@@ -81,6 +81,7 @@ not depend on them. The codec and the packets work without it; the scenario and 
 | `l2-protocol-login-c621-packet` | Login protocol, revision c621                   |
 | `l2-protocol-game-p267-packet`  | Game protocol of the High Five client           |
 | `l2-protocol-game-p557-packet`  | Game protocol of the Essence 557 client         |
+| `l2-protocol-game-html`         | Reads, clicks and sanitizes the game's html dialogs (jsoup) |
 | `l2-protocol-game-scenario`     | Contract of playing a platform command through client packets |
 | `l2-protocol-game-p557-mapper`  | Platform commands played through the packets of the Essence 557 client |
 

@@ -80,6 +80,7 @@ description: Что такое адаптер игрового сервера L2
 | `l2-protocol-login-c621-packet` | Протокол login server, ревизия c621             |
 | `l2-protocol-game-p267-packet`  | Игровой протокол клиента High Five              |
 | `l2-protocol-game-p557-packet`  | Игровой протокол клиента Essence 557            |
+| `l2-protocol-game-html`         | Чтение, клики и очистка html-диалогов игры (jsoup) |
 | `l2-protocol-game-scenario`     | Контракт: как команда платформы выполняется пакетами клиента |
 | `l2-protocol-game-p557-mapper`  | Команды платформы в пакетах клиента Essence 557 |
 

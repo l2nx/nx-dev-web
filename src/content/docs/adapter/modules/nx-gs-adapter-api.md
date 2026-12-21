@@ -258,7 +258,10 @@ a player gives to a receive fee is `AcceptMailCommand.acceptedGameFee`, to the p
 `appFee` with `INSUFFICIENT_FEE`, `gameFee` with `GAME_FEE_REQUIRED`. The fee metadata of a
 private store purchase event is read with `PrivateStoreMetadata.sellerAppFee` / `buyerAppFee` (a `Fee` in adena) and
 `sellerAppFeePercent` / `buyerAppFeePercent`.
-The settings snapshot carries the fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`,
+The percent fee of a shop purchase is the exception, because it may be taken in several items: `BuyFromShopResult.appFee`
+is a list of `Fee`, empty when nothing was taken, and its refusal carries the same list under `appFee`. Its settings are
+`PercentFeeSettings` (`character.shop.buyFee`).
+The settings snapshot carries the other fees as `FeeSettings` (`character.itemEnchant.attemptFee`, `character.itemAttribute.attemptFee`,
 `character.itemAugmentation.rollFee`, `mail.sendFee`, `mail.acceptFee`), so the app shows the price before the player acts.
 
 ## Enchanting an attribute into an item
@@ -361,6 +364,30 @@ it the command is never run again. With `REUSE_DELAY` a host that knows the rest
 `SetItemEquippedScenario` and `UseItemScenario` of `l2-protocol-game-p557-mapper` play the exchange. The second takes two
 things from its runner: the count of the item just before the packet, and the ids of the skills it casts on use,
 because a server may name the skill instead of the item when the reuse is not over.
+
+## Shops from the app
+
+`OpenShopCommand` opens the game's shops from the app, `BuyFromShopCommand` buys one entry. Both name an `opener` (an NPC
+by its template id, or the Community Board) and the `path`: the buttons and links the player clicked, each with its
+number in the dialog, its label (`null` for a button that shows no text, an icon) and the values of its inputs. The host opens the opener and plays every click on the
+dialog it just received, on every command, so the game's own handlers decide what a page shows and what a shop costs.
+
+- **Before the first click** check the settings: `AppRules.character().shop().enabled()` and `communityBoard()`
+  (`FEATURE_DISABLED`), `npcTemplateIds()` (`NPC_NOT_ALLOWED`). Before each click check that you allow it from the app
+  (`ACTION_NOT_ALLOWED`) and that its number and label still match (`WINDOW_CHANGED`).
+- **Open** answers `OpenShopResult`: an `HtmlDialog` or a `ShopSnapshot`. The html leaves with click numbers in `data-click`
+  and without the server's bypass keys. An empty `path` answers the opener's own dialog.
+- **Buy** first compares the live entry with `expectedIngredients`, the ingredients of one purchase as the player saw them;
+  another shop, no such entry or other ingredients are `PRICE_CHANGED` and nothing is spent. `paid` includes the game's
+  tax; `received` holds only what was put into the inventory.
+- **The fee** is `AppRules.character().shop().buyFee()` (`PercentFeeRules`): for every item template of `itemTemplateIds()`
+  the price contains, the price in it times `amount` times `percent()` / 100, rounded up, charged after the purchase. Check the
+  price and the fee together before the purchase packet (`INSUFFICIENT_FEE`, with the list of `Fee` under
+  `BuyFromShopRefusal.APP_FEE`).
+
+A refusal puts a `ShopRefusalReason` under `BuyFromShopRefusal.REASON` for both commands and means that nothing was spent,
+except `OUTCOME_UNKNOWN`: after it the purchase is never run again. A retry of a purchase with the same `idempotencyKey`
+answers the recorded result.
 
 ## Player mail from the app
 

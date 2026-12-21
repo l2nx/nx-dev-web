@@ -136,11 +136,12 @@ server only (a login server ignores it).
 - **Reference file.** [`l2nx-app.properties`](https://github.com/l2nx/nx-gs-adapter/blob/master/l2nx-app.properties)
   lists every key set to its default, with comments. Copy it and change what you need.
 - **Defaults.** A missing key takes its default. Every feature (a session type, revive, class change, item enchant,
-  item attribute enchant, the chat with the app) and every fee is off by default.
+  item attribute enchant, item augmentation, shops, the chat with the app) and every fee is off by default.
 - **Key names.** `app.<domain>.<feature>.<field>`: `app.session` for characters the app places in the world (the
   session types and the rules they share), `app.character` for actions on a character out of the game (revive, class
   change, item enchant, item attribute enchant), `app.chat` for the chat with the app, `app.mail` for mail from the app. A fee is a group of
-  three keys, `<prefix>-fee.enabled`, `.item-template-id` and `.item-template-count`, inside the feature that charges it; fees apply
+  three keys, `<prefix>-fee.enabled`, `.item-template-id` and `.item-template-count`, inside the feature that charges it (the fee of a shop
+  purchase is a percent of the price: `.enabled`, `.percent` and `.item-template-ids`); fees apply
   only to actions from the app, never to the game client's own actions or to system mail. The settings the platform shows the player follow the same groups.
   The `appSession` group of that published snapshot may be absent: a host that runs no app sessions sends none, and the
   platform reads it as "no app sessions on this server".
@@ -195,6 +196,12 @@ The host reads the live values through the typed `NxAppRules` (`NxAdapter.appRul
 | `app.character.item-augmentation.roll-fee.enabled` | boolean | `false` | A fee for every augmentation roll from the app, whatever it draws, on top of the game's own price of the roll: the host takes the item below from the character with the roll. Applying a candidate and checking cost nothing. `false`: no fee. `true` requires the two keys below; a character that cannot pay is refused before anything is taken. |
 | `app.character.item-augmentation.roll-fee.item-template-id` | item template id | empty | Item template of the fee, from `1` to `2147483647`. The item must be stackable (adena, for example) and known to the game server; otherwise the file still applies, but the server logs an error and refuses the paid roll as disabled until the item is fixed. |
 | `app.character.item-augmentation.roll-fee.item-template-count` | long | empty | How many of that item one roll costs, `≥ 1`. |
+| `app.character.shop.enabled` | boolean | `false` | Opening the game's shops from the app and buying in them, in the game or out of it, the way the game client does: from an NPC dialog or the Community Board through the buttons of its pages. The game's own rules, prices, taxes and limits apply. `false`: every open and every purchase is refused as disabled. `true` opens nothing by itself: the next two keys say where shops open. |
+| `app.character.shop.npc-allowlist` | list of NPC template ids | empty | NPCs whose shops the app may open, comma-separated, no repeats. Any other NPC is refused. Empty: no NPC. |
+| `app.character.shop.community-board.enabled` | boolean | `false` | Whether the app may open the shops of the Community Board. |
+| `app.character.shop.buy-fee.enabled` | boolean | `false` | A fee for every purchase in a shop from the app: a percent of its price, taken after the purchase on top of the price. `false`: no fee. `true` requires the two keys below; a character without the price and the fee together is refused before anything is spent. |
+| `app.character.shop.buy-fee.percent` | percent | empty | Percent of the price the fee takes, a whole number from `1` to `100`. |
+| `app.character.shop.buy-fee.item-template-ids` | list of item template ids | empty | Items whose part of the price pays the fee (`57` is adena), comma-separated, no repeats. The fee is counted from the price with the game's tax, taken in the same item and rounded up; a purchase paid in other items has no fee. |
 | `app.chat.enabled`                                           | boolean               | `false`                       | Game chat in the app and sending to it from the app. `false`: game chat is not published to the platform, every send from a character in the app is refused as disabled (announcements and lines under a staff name still go out), and an in-game whisper to `Name*` (a character out of game) is answered as to an unknown name.                     |
 | `app.chat.online-send-channels`                              | list of channels      | `CLAN,ALLIANCE,PARTY,WHISPER` | Channels the app may send to while the character is in game: `CLAN`, `ALLIANCE`, `PARTY`, `WHISPER`, comma-separated, no repeats. Empty: the app only reads chat in this state. A send to a channel outside the list is refused.                                                                                                                      |
 | `app.chat.offline-send-channels`                             | list of channels      | `CLAN,ALLIANCE,WHISPER`       | Channels the app may send to while the character is out of game, as above; `PARTY` is invalid here (there is no party out of game). Empty: the app only reads chat in this state.                                                                                                                                                                     |
