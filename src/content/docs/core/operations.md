@@ -210,10 +210,10 @@ defaults are starting points to be tuned under load; [load testing](/core/load-t
 | Key                                | Default       | Meaning                                                                                                         |
 | ---------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
 | `l2nx.engine.pass-min`             | `5ms`         | minimum gap between passes run for input; due timers and systems never wait                                     |
-| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown                                                    |
+| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown and slowest task                                   |
 | `l2nx.engine.trigger-depth`        | `8`           | generations of same-pass follow-up work drained in one pass                                                     |
 | `l2nx.engine.packets-per-pass`     | `16`          | items one ready input source gives per pass                                                                     |
-| `l2nx.engine.overdue-per-pass`     | `4096`        | overdue timers one timer queue fires per pass; the rest waits for the next pass                                 |
+| `l2nx.engine.deadline-budget`      | `25ms`        | time the timers of one pass may take together; the rest waits for the next pass                                 |
 | `l2nx.engine.blocked-pass-warning` | `2s`          | a longer pass gets the loop thread's stack logged, once per multiple                                            |
 | `l2nx.engine.blocked-pass-exit`    | not set (off) | a pass running longer exits the server so its supervisor restarts it; set it longer than `blocked-pass-warning` |
 
@@ -230,8 +230,8 @@ The periodic systems of the world loop take their cadences from their own keys:
 
 A watchdog thread checks the running pass every 500 ms. A pass that never ends (an endless loop in a script) freezes
 the world, and the world cannot save from a frozen loop: `blocked-pass-exit` gives up the changes since the last save
-for availability, which is why it is off by default. The exit stops the server in order, and the frozen loop holds that
-stop for at most `timeout-per-shutdown-phase`. While the server stops, a blocked pass (a save stuck on the database)
+for availability, which is why it is off by default. The exit stops the server in order but without saving the world, and the
+frozen loop holds that stop for at most twice `timeout-per-shutdown-phase`: once for the world, once for its thread. While the server stops, a blocked pass (a save stuck on the database)
 still gets its stack logged, but it never triggers the exit. The startup pass that loads the world is not watched.
 
 ### Background tasks (game server)
@@ -385,13 +385,16 @@ production layout. For production, run the two servers with `docker run` as abov
 
 The process never restarts itself. It exits with a code, and the supervisor decides.
 
-| Exit code | Meaning                                  | Supervisor       |
-| --------- | ---------------------------------------- | ---------------- |
-| 0         | stopped on purpose (shutdown)            | does not restart |
-| 1         | startup failure or crash                 | restarts         |
-| 2         | restart requested (command, schedule)    | restarts         |
-| 3         | out of memory (`ExitOnOutOfMemoryError`) | restarts         |
-| 143       | stopped by SIGTERM                       | does not restart |
+| Exit code | Meaning                                      | Supervisor       |
+| --------- | -------------------------------------------- | ---------------- |
+| 0         | stopped on purpose (shutdown)                | does not restart |
+| 1         | startup failure or crash                     | restarts         |
+| 2         | restart requested (command, schedule)        | restarts         |
+| 3         | JVM out of memory (`ExitOnOutOfMemoryError`) | restarts         |
+| 143       | stopped by SIGTERM                           | does not restart |
+
+Exit code 3 covers the memory the JVM manages itself. When direct memory for network buffers runs out, the server stays
+up and closes the connection that failed, so a flood of connections cannot restart it.
 
 Docker: `--restart on-failure` (or `restart: on-failure` in Compose) restarts on 1, 2 and 3 and leaves `docker stop`
 alone.

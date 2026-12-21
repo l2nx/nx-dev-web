@@ -139,7 +139,7 @@ exactly when one of them is due.
 **A hybrid, not anti-ECS.**
 
 - **Sparse things are event-driven:** effects, cooldowns, respawns and input run on the timer queue and the inbox.
-- **Dense things are ECS-style periodic systems:** AI think, movement and (planned) visibility iterate their
+- **Dense things are ECS-style periodic systems:** AI think and movement iterate their
   components at their own cadence, inside the same pass and on the same writer thread.
 - **The data is ECS-style:** state lives in components owned by systems, with data-oriented storage where the profiler
   points.
@@ -171,12 +171,12 @@ registration order. The head is the earliest deadline, so an idle partition hold
 
 Cancelling a timer flags it; the flagged entry is skipped when it comes up, and when flagged entries are half the
 heap it is rebuilt without them. Entity timers also lapse by generation, so a cleanse or a death costs nothing per
-timer. Neither uses up the overdue cap below.
+timer. Neither uses up the time budget below.
 
 A repeating timer keeps its phase and never catches up: after a late pass it runs once and its next deadline is the
-next point of its period grid. Timers that are overdue (their deadline is older than `pass-min` before the pass) run up
-to `overdue-per-pass` per queue and pass; the rest keeps its place for the next pass. A timer armed while timers fire
-never fires in the same pass: its deadline moves to at least 1 ms after the pass, behind everything already due, so a
+next point of its period grid. The timers of one pass share a time budget (`deadline-budget`, 25 ms); the rest keeps
+its place for the next pass, so a backlog of timers holds back player input for that long at most. A timer armed on
+the queue that is firing never fires in the same run: its deadline moves to at least 1 ms after the pass, behind everything already due, so a
 handler re-arming itself can neither spin one pass nor starve the timers behind it. If the wall clock is set back, no
 deadline fires early.
 
@@ -190,8 +190,12 @@ randomized differential test now runs the queue against a reference model on eve
   "has input" only when the session's flag was clear. The partition clears the flag once the queue is empty, issues a
   full fence and checks the queue again. With fences on both sides, an item offered while the flag is being cleared
   is never left in the queue unsignalled.
-- **Strict arrival order per client,** with round-robin across sessions and a per-pass limit, so a flooding client
-  delays only itself.
+- **Strict arrival order,** within a client and across clients: the input of all sessions runs merged by the time it
+  reached the server. A per-pass limit per session keeps a flooding client from delaying anyone but itself.
+- **Input meets the timers of its own moment.** Before an action runs, every game timer due before the action arrived
+  has fired. A hit that arrives 2 ms after a stun ended lands on a target that is free, one that arrives 2 ms before
+  still finds it stunned, wherever the pass starts. Only an overloaded pass, one whose timers have spent their time
+  budget, lets input go first.
 - **A failing item costs only itself.** The item is taken off the queue and then run; a handler that throws
   is reported and the rest of the pass goes on.
 
@@ -386,7 +390,6 @@ replays a session.
   The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas
   are single writers too, and so are quests with their timers and event listeners. Data tables are covered as well (read-only copies, see above), and so are handlers, AI, the community board, utilities and scripts: no concurrency primitive is left in them ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**
-  - input ordered against due timers by arrival time ([#45](https://github.com/l2nx/nx-l2/issues/45));
   - replay recording in production ([#44](https://github.com/l2nx/nx-l2/issues/44)).
 - **The open world is a single writer on the world loop** and all its game timers run on the loop API. AI think and
   movement already run as periodic systems, but the other imported Mobius subsystems still schedule their own work as
