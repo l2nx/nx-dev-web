@@ -14,7 +14,7 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
-## nx-gs-adapter-api 0.171.0, core 0.73.0, protocols 2.6.0: the game's shops from the app
+## nx-gs-adapter-api 0.171.0, core 0.73.0, protocols 2.6.1: the game's shops from the app
 
 Breaks source, binary and wire compatibility of `BuyFromShopCommand`, which had no handler anywhere, and the source of
 code that calls the `CharacterSettings` constructor. Take api and core together. A host without the handlers answers
