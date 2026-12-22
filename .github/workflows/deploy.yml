@@ -44,7 +44,31 @@ jobs:
             docker login ${{ secrets.DOCKER_REGISTRY_PUSH }} \
               -u "${{ secrets.DOCKER_REGISTRY_USERNAME }}" --password-stdin
 
+      # Tags are never rewritten (nx-infra#565). An image of this very commit is our own build: a prebuild for a window or a
+      # rerun. Any other one means the tag was taken by something else.
+      - name: Check if the image already exists
+        id: check
+        env:
+          IMAGE: ${{ steps.image.outputs.value }}
+        run: |
+          revision="$(git rev-parse HEAD)"
+          if image="$(docker buildx imagetools inspect "$IMAGE" --format '{{json .Image}}' 2>&1)"; then
+            built="$(sed -nE 's/.*"org\.opencontainers\.image\.revision": *"([^"]+)".*/\1/p' <<<"$image" | head -1)"
+            if [[ "$built" != "$revision" ]]; then
+              echo "::error::$IMAGE exists and was built from ${built:-an unknown commit}, not from $revision. Image tags are never rewritten: release a new version."
+              exit 1
+            fi
+            echo "$IMAGE is already built from this commit, skipping the build"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif grep -qiE "no such manifest|manifest unknown|not found" <<<"$image"; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::The registry did not answer about $IMAGE: $image"
+            exit 1
+          fi
+
       - name: Prepare npmrc for private packages
+        if: steps.check.outputs.exists == 'false'
         id: npmrc
         run: |
           NPMRC_FILE=$(mktemp)
@@ -55,8 +79,10 @@ jobs:
           echo "path=$NPMRC_FILE" >> "$GITHUB_OUTPUT"
 
       - name: Build & push image
+        if: steps.check.outputs.exists == 'false'
         run: |
           DOCKER_BUILDKIT=1 docker build \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
             --secret id=npmrc,src="${{ steps.npmrc.outputs.path }}" \
             -t "${{ steps.image.outputs.value }}" .
           docker push "${{ steps.image.outputs.value }}"
