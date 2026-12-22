@@ -14,7 +14,6 @@ concurrency:
 
 env:
   APP_NAME: dev-web
-  DEPLOY_ENV: prod
 
 jobs:
   build-push:
@@ -70,51 +69,59 @@ jobs:
         if: always()
         run: docker logout ${{ secrets.DOCKER_REGISTRY_PUSH }}
 
+  # Inline copy of nx-platform's bump-service.yml: a public repository cannot call it.
   deploy:
     needs: build-push
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
-          client-id: ${{ vars.L2NX_CI_INFRA_CLIENT_ID }}
-          private-key: ${{ secrets.L2NX_CI_INFRA_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.L2NX_CI_DEPLOY_CLIENT_ID }}
+          private-key: ${{ secrets.L2NX_CI_DEPLOY_APP_PRIVATE_KEY }}
           owner: l2nx
           repositories: nx-infra
-          permission-contents: write
+          permission-actions: write
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: l2nx/nx-infra
-          token: ${{ steps.app-token.outputs.token }}
-          fetch-depth: 0
-
-      # Not nx-infra's bump-image.py: it needs ruamel.yaml from PyPI, and the job with the App key installs nothing.
-      - name: Bump image tag in k8s values
+      - name: Bump in nx-infra
         env:
-          VALUES: k8s/services/${{ env.APP_NAME }}.yaml
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SERVICES: ${{ env.APP_NAME }}
           VERSION: ${{ needs.build-push.outputs.version }}
         run: |
-          sed -i -E "/^image:/,/^[^ ]/ s/^(  tag: ).*/\1${VERSION}/" "$VALUES"
-          grep -qx "  tag: ${VERSION}" "$VALUES" || { echo "::error::no image.tag in $VALUES"; exit 1; }
-
-      - name: Commit and push
-        env:
-          VERSION: ${{ needs.build-push.outputs.version }}
-        run: |
-          git config user.name "ci-$GITHUB_REPOSITORY"
-          git config user.email "ci@l2nx.invalid"
-          if git diff --quiet; then
-            echo "::notice::Version already $VERSION — nothing to commit"
-            exit 0
-          fi
-          git commit -q -am "deploy $DEPLOY_ENV $APP_NAME $VERSION"
-          for i in 1 2 3 4 5; do
-            git pull -q --rebase origin master && git push -q origin master && exit 0
-            sleep $((RANDOM % 10 + 5))
+          set -euo pipefail
+          # The response carries the run id only from this API version on.
+          run=$(gh api -X POST repos/l2nx/nx-infra/actions/workflows/bump-service.yml/dispatches \
+            -H "X-GitHub-Api-Version: 2026-03-10" \
+            -f ref=master -f "inputs[services]=$SERVICES" -f "inputs[version]=$VERSION" --jq .workflow_run_id)
+          echo "https://github.com/l2nx/nx-infra/actions/runs/$run"
+          deadline=$((SECONDS + 600))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            # A failed poll is retried: the run goes on without us.
+            result=$(gh api "repos/l2nx/nx-infra/actions/runs/$run" --jq '"\(.status) \(.conclusion)"' || true)
+            case "$result" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::the bump in nx-infra ended with '${result#completed }'"; exit 1 ;;
+            esac
+            sleep 5
           done
-          echo "::error::Failed to push after 5 retries — concurrent bump collision?"
-          exit 1
+          # Prod must not change after this release was reported as failed.
+          gh api -X POST "repos/l2nx/nx-infra/actions/runs/$run/cancel" >/dev/null || true
+          push=unknown
+          for _ in $(seq 12); do
+            sleep 5
+            # Only a finished run tells: a queued one has no steps yet and may still push.
+            [ "$(gh api "repos/l2nx/nx-infra/actions/runs/$run" --jq .status || true)" = completed ] || continue
+            push=$(gh api "repos/l2nx/nx-infra/actions/runs/$run/jobs" \
+              --jq '[.jobs[].steps[] | select(.name == "Push to master") | .conclusion] | .[0] // "skipped"' || echo unknown)
+            break
+          done
+          case "$push" in
+            success) echo "::warning::the bump took over 10 minutes, but it is in master: deployed"; exit 0 ;;
+            skipped) echo "::error::no bump in 10 minutes, cancelled before the push: not deployed"; exit 1 ;;
+            *) echo "::error::no bump in 10 minutes, and its end is unknown: it may be in master, check nx-infra"; exit 1 ;;
+          esac
 
   # Inline copy of the org notify-deploy workflow: a public repository cannot call reusable workflows
   # from a private one.

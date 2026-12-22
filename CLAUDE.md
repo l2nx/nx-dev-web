@@ -58,5 +58,5 @@ Deferred work — GitHub issues of this repo, indexed in [`docs/TODO.md`](docs/T
 ## Commands
 
 `pnpm dev` · `pnpm check` (local gate: biome, unit tests, astro check, build + link validation) · `pnpm format`.
-Deploy: push to `main` → `.github/workflows/deploy.yml`; its last job bumps the image tag in the deploy repo by `sed`
-with a short-lived GitHub App token (no personal PAT, no tooling install in the job that holds the App key).
+Deploy: push to `main` → `.github/workflows/deploy.yml`; its last job starts the tag bump in the deploy repo
+and waits for it, with a short-lived GitHub App token that cannot write there.
