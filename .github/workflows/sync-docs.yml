@@ -19,7 +19,12 @@ on:
         required: false
         type: string
         default: '"ubuntu-latest"'
-        description: "JSON `runs-on` of both jobs. Public callers stay on GitHub-hosted runners: the org runner group refuses public repos."
+        description: "JSON `runs-on` of the jobs. Public callers stay on GitHub-hosted runners: the org runner group refuses public repos."
+      build_runner:
+        required: false
+        type: string
+        default: ''
+        description: "JSON `runs-on` of the portal build, when `runner` has no Docker builder. Defaults to `runner`."
     secrets:
       L2NX_CI_DOCS_APP_PRIVATE_KEY:
         required: true
@@ -37,7 +42,7 @@ permissions:
 jobs:
   # The portal build runs npm packages, so it has its own job without the App key.
   check:
-    runs-on: ${{ fromJSON(inputs.runner) }}
+    runs-on: ${{ fromJSON(inputs.build_runner || inputs.runner) }}
     outputs:
       portal-sha: ${{ steps.build.outputs.portal-sha }}
     steps:
