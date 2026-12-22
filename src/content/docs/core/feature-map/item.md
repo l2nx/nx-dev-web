@@ -93,7 +93,7 @@ Sub-features: handler registry · reuse and shared groups · equip-on-use · pet
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/ItemHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/IItemHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/UseItem.java`, handlers `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/` (30 files)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/ItemHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/handler/IItemHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/UseItemHandler.java`, handlers `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/` (30 files)
 - `mobius-il:java/org/l2jmobius/gameserver/handler/ItemHandler.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/UseItem.java`, `mobius-il:dist/game/data/scripts/handlers/items` (25 files)
 - `mobius-ess:java/org/l2jmobius/gameserver/handler/ItemHandler.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/UseItem.java`, `mobius-ess:dist/game/data/scripts/handlers/items` (37 files)
 
@@ -228,7 +228,7 @@ Sub-features: drop with protection timer · pickup · destroy · pet pickup · i
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestDropItem,RequestDestroyItem}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/inventory/command/{DropItemHandler,DestroyItemHandler}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/{RequestDropItem,RequestDestroyItem}.java` (6 / 10 lines vs Mobius HF)
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestDropItem,RequestDestroyItem}.java`
 - Also: action handler `ItemClick` (Mobius Essence, Ess/IL): `mobius-ess:dist/game/data/scripts/handlers/actions/click/ItemClick.java`
