@@ -14,6 +14,20 @@ here are drop-in: bump the version and restart.
   what changed, and what to do.
 - The documentation always describes the current version.
 
+## nx-gs-adapter-api 0.172.0, core 0.74.0, protocols 2.7.0: buttons of a shop dialog, a fractional fee percent
+
+Breaks the source of code that builds `HtmlDialog`, `OpenShopScenario` or `BuyFromShopScenario`.
+
+- **`HtmlDialog.buttons`** (`HtmlDialogButton`) is required: every button and link of the html in order, with its `click`,
+  `label` and `type`. The scenario builds the list; take it from `OpenShopOutcome.HtmlDialog`.
+- **The scenarios take a function in place of the check:** a bypass in, `HtmlDialogButton.Type` out. `NOT_ALLOWED` refuses the
+  click, as `false` did; `null` means the type is unknown beforehand, and the click passes. The function is also called for
+  every button of the last page, there with the inputs of the button not filled, so it must change nothing.
+- **A click on an action of the client itself** (`link`) is refused with `ACTION_NOT_ALLOWED`, not `WINDOW_CHANGED`.
+- **The percent of the purchase fee is fractional:** `PercentFeeRules.percent()` and `PercentFeeSettings.percent` are `Double`,
+  0.1 to 100 in steps of 0.1, and `PercentFeeRules.PERCENT` is gone. Take api and core together. Count in tenths, not in
+  `double`: `ceilDiv(price * round(percent * 10), 1000)`.
+
 ## nx-gs-adapter-api 0.171.0, core 0.73.0, protocols 2.6.1: the game's shops from the app
 
 Breaks source, binary and wire compatibility of `BuyFromShopCommand`, which had no handler anywhere, and the source of

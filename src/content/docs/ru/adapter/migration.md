@@ -14,6 +14,20 @@ description: Шаги обновления адаптера через breaking 
   что изменилось и что делать.
 - Документация всегда описывает текущую версию.
 
+## nx-gs-adapter-api 0.172.0, core 0.74.0, protocols 2.7.0: кнопки диалога магазина, дробный процент комиссии
+
+Ломает исходники кода, который строит `HtmlDialog`, `OpenShopScenario` или `BuyFromShopScenario`.
+
+- **`HtmlDialog.buttons`** (`HtmlDialogButton`) обязателен: каждая кнопка и ссылка html по порядку, с `click`, `label` и `type`.
+  Сценарий собирает список сам, возьмите его из `OpenShopOutcome.HtmlDialog`.
+- **Сценарии принимают функцию вместо проверки:** bypass на входе, `HtmlDialogButton.Type` на выходе. `NOT_ALLOWED`
+  отклоняет клик, как раньше `false`; `null` значит, что тип заранее неизвестен, и клик проходит. Функция вызывается и для
+  каждой кнопки последней страницы, там с незаполненными полями ввода, поэтому не должна ничего менять.
+- **Клик по действию самого клиента** (`link`) отклоняется с `ACTION_NOT_ALLOWED`, а не `WINDOW_CHANGED`.
+- **Процент комиссии покупки дробный:** `PercentFeeRules.percent()` и `PercentFeeSettings.percent` — `Double`, от 0.1 до 100 с
+  шагом 0.1, `PercentFeeRules.PERCENT` удалён. Берите api и core вместе. Считайте в десятых долях, а не в `double`:
+  `ceilDiv(price * round(percent * 10), 1000)`.
+
 ## nx-gs-adapter-api 0.171.0, core 0.73.0, protocols 2.6.1: магазины игры из приложения
 
 Ломает исходники, бинарную совместимость и провод `BuyFromShopCommand`, у которой нигде не было обработчика, и исходники

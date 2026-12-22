@@ -376,7 +376,9 @@ dialog it just received, on every command, so the game's own handlers decide wha
   (`FEATURE_DISABLED`), `npcTemplateIds()` (`NPC_NOT_ALLOWED`). Before each click check that you allow it from the app
   (`ACTION_NOT_ALLOWED`) and that its number and label still match (`WINDOW_CHANGED`).
 - **Open** answers `OpenShopResult`: an `HtmlDialog` or a `ShopSnapshot`. The html leaves with click numbers in `data-click`
-  and without the server's bypass keys. An empty `path` answers the opener's own dialog.
+  and without the server's bypass keys. An empty `path` answers the opener's own dialog. `HtmlDialog.buttons` lists the
+  buttons and links of the html: `click` and `label` for the next click, and `type`, what the button opens (`HTML_DIALOG`,
+  `SHOP`) or `NOT_ALLOWED` when you refuse the click; `null`: unknown beforehand. One rule decides the type and the refusal.
 - **Buy** first compares the live entry with `expectedIngredients`, the ingredients of one purchase as the player saw them;
   another shop, no such entry or other ingredients are `PRICE_CHANGED` and nothing is spent. `paid` includes the game's
   tax; `received` holds only what was put into the inventory.
