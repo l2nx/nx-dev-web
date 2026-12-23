@@ -88,7 +88,7 @@ Sub-features: give / take items · pet item list · pet uses items · pick-up by
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PetInventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestGiveItemToPet,RequestGetItemFromPet,RequestPetGetItem,RequestPetUseItem}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/PetInventory.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pet/command/{GiveToPet,TakeFromPet,UsePetItem,SendPetToPickUp}Handler.java`
 - same names under `mobius-il:java/org/l2jmobius/gameserver`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/pet/{RequestGiveItemToPet,RequestGetItemFromPet,RequestPetGetItem,RequestPetUseItem,ExPetEquipItem,ExPetUnequipItem}.java`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/itemcontainer/PetInventory.java`
@@ -155,7 +155,7 @@ Sub-features: attack · stop · move · hold (Essence) · skill use · unsummon.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestActionUse.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pet/SummonOrder.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestActionUse.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestActionUse.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/{Pet*,Servitor*,Unsummon*}.java`
 

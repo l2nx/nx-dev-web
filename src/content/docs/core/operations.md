@@ -237,6 +237,7 @@ defaults are starting points to be tuned under load; [load testing](/core/load-t
 | `l2nx.engine.trigger-depth`        | `8`           | generations of same-pass follow-up work drained in one pass                                                     |
 | `l2nx.engine.packets-per-pass`     | `16`          | items one ready input source gives per pass                                                                     |
 | `l2nx.engine.deadline-budget`      | `25ms`        | time the timers of one pass may take together; the rest waits for the next pass                                 |
+| `l2nx.engine.input-budget`         | `10ms`        | time the client input of one pass may take together; the rest goes first in the next pass                       |
 | `l2nx.engine.blocked-pass-warning` | `2s`          | a longer pass gets the loop thread's stack logged, once per multiple                                            |
 | `l2nx.engine.blocked-pass-exit`    | not set (off) | a pass running longer exits the server so its supervisor restarts it; set it longer than `blocked-pass-warning` |
 
@@ -415,6 +416,37 @@ The game server takes its whole heap when it starts (`-Xms` equals `-Xmx`, `-XX:
 fetched from the system while people play. Change both values together: `GAME_SERVER_OPTS="-Xms2g -Xmx2g"`. With a smaller
 `-Xmx` alone the server does not start.
 
+### Heap by players online
+
+The players in the game and the items they hold fill the heap. Characters that are not in the game cost next to nothing: 3
+million items of theirs in the database took 95 MB. The table is for 300 items per player, bag and warehouse together:
+
+| Players online | In use after a collection | `-Xmx`       | `mem_limit` | Known by                                               |
+| -------------- | ------------------------- | ------------ | ----------- | ------------------------------------------------------ |
+| 500            | 1.2 GB                    | 3g (default) | 6 GB        | measured                                               |
+| 1,000          | 1.4 GB                    | 3g (default) | 6 GB        | measured; a siege of all 1,000 in one place ran at 5g  |
+| 2,500          | 2.0 GB                    | 6g           | 9 GB        | calculated, all of them in one place                   |
+| 5,000          | 3.1 GB                    | 7g           | 10 GB       | calculated, 2,500 of them in one place                 |
+| 10,000         | 5.1 GB                    | 9g           | 12 GB       | calculated, 2,500 of them in one place                 |
+
+With **1,000 items** per player each 1,000 players online need 0.6 GB more: 2.0 GB in use for 1,000 players (measured), so
+`-Xmx4g`, and 11.1 GB for 10,000 (calculated), so `-Xmx18g`.
+
+- **How the use is calculated:** the empty server holds 1.0 GB, a player 0.15 MB, a loaded item 0.9 KB.
+- **How much room it needs above that:** ZGC collects while the game goes on, so the heap has to take what is allocated
+  meanwhile, and a crowd in one place allocates the most. 1,000 players in one place allocated up to 0.9 GB a second and
+  ran without a stall with 1.4 GB of room, 1.6 seconds of it. The same time for 2,500 in one place is 3.5 GB, if the rate
+  grows with the number of players; this is not measured yet. `-Xmx` is the use plus this room, and the use stays at or
+  below 65% of it.
+- **`MaxDirectMemorySize` stays at 1024m** for every row (calculated above 1,000 players): the geodata takes 750 MB of its
+  own limit, the network buffers took up to 43 MB with 1,000 players in one siege.
+- **`mem_limit` is `-Xmx` plus 3 GB:** both limits of direct memory and 1 GB for the rest. Without geodata the process took
+  0.7 to 1.4 GB above its heap. PostgreSQL needs its own memory on top.
+- **When to raise it:** `jvm_gc_live_data_size_bytes` above 65% of `-Xmx`, or any `Allocation Stall` in the log of the
+  collector (`-Xlog:gc`): the game waits for memory then.
+
+The numbers come from a machine with 4 cores and the 267 client.
+
 Keep swap away from the game server. When the system moves a part of its memory to the disk, the world waits for the disk
 to get it back. `compose.yaml` allows no swap (`memswap_limit` equals `mem_limit`); without Docker turn it off (`swapoff -a`)
 or set `vm.swappiness=1`, and leave some memory of the machine free.
@@ -505,6 +537,43 @@ The `load` profile of the repository's `compose.yaml` runs the login server, the
 Prometheus and the load harness in containers (`docker compose --profile load up -d load-db login-server game-server prometheus`). It is a throwaway stack for load
 runs: the login-to-game link is plaintext inside one container network and the credentials are fixed, so it is not a
 production layout. For production, run the two servers with `docker run` as above or as distributions.
+
+## Changes without a restart
+
+A game master reads changed files again with `//reload`:
+
+| Command                 | Files                                                                    |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `//reload multisell`    | `data/multisell`                                                         |
+| `//reload buylist`      | `data/buylists`; goods of limited stock keep what is left of them        |
+| `//reload html`         | all pages; `//reload html <path>` one page or folder under `data/html`   |
+| `//reload localisations`| `data/lang/*.properties`                                                 |
+| `//reload access`       | `config/AccessLevels.xml`, `config/AdminCommands.xml`                    |
+| `//reload config`       | `config/**/*.ini`, `config/chatfilter.txt`                               |
+
+The files are read in the background and the game goes on meanwhile; the new data comes into use all at once. Several
+reloads run one after another, in the order they were asked for.
+
+**A mistake changes nothing.** A file that is missing or cannot be read, or a setting with a value that makes no sense,
+cancels the whole reload: the old data stays, and the game master is told the file or the setting. The server log has
+the details.
+
+**A restart is needed** for everything else, above all items, skills, NPCs, spawns, zones, doors and scripts. Of the
+settings, a restart is needed for `DatapackRoot`, `config/ipconfig.xml`, `config/hexid.txt` and whatever the server uses
+only as it starts, such as its port.
+
+**The start is more lenient than a reload**: most bad files and values it skips with a `WARN` in the log and goes on. A
+yes/no setting takes `True` or `False`, in any case and with spaces around it; anything else, such as `yes` or `1`, gives
+its default.
+
+Some mistakes stop the start, with an error in the log: a word inside some lists of numbers, zero for a period that must
+be positive, and access files that give no rights. When `config/AccessLevels.xml` or `config/AdminCommands.xml` is
+missing, broken or empty, there would be no game master at all, so the server does not come up; the error names both
+files.
+
+Without `config/ipconfig.xml` the game server asks `checkip.amazonaws.com` for its external address as it starts. When no
+answer comes within a few seconds it starts with `127.0.0.1`, so nobody from outside can enter, and the log has a `WARN`.
+Then copy `config/default-ipconfig.xml` to `config/ipconfig.xml` and write the address into `<gameserver address="...">`.
 
 ## Restart
 
