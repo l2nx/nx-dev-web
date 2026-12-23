@@ -233,7 +233,7 @@ defaults are starting points to be tuned under load; [load testing](/core/load-t
 | Key                                | Default       | Meaning                                                                                                         |
 | ---------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
 | `l2nx.engine.pass-min`             | `5ms`         | minimum gap between passes run for input; due timers and systems never wait                                     |
-| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown and slowest task                                   |
+| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown, CPU time and slowest task                                   |
 | `l2nx.engine.trigger-depth`        | `8`           | generations of same-pass follow-up work drained in one pass                                                     |
 | `l2nx.engine.packets-per-pass`     | `16`          | items one ready input source gives per pass                                                                     |
 | `l2nx.engine.deadline-budget`      | `25ms`        | time the timers of one pass may take together; the rest waits for the next pass                                 |
@@ -268,6 +268,14 @@ is in its party or is under its attack sees all of it from any distance, and so 
 | ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
 | `l2nx.replication.crowd.near-viewers` | `400`   | how many of the nearest see everything; a number above the players online switches the crowd rules off     |
 | `l2nx.replication.crowd.near-refresh` | `2s`    | how often the nearest are chosen again                                                                     |
+
+Whoever comes to a place with more than 100 players sees the nearest at once and the others within seconds, nearest first, so
+that a mass teleport neither stops the server nor floods the clients.
+
+| Key                                  | Default | Meaning                                                                                                             |
+| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `l2nx.replication.view.fill-rate`    | `36MB`  | bytes a second for showing crowds to all clients together; raise it on a line faster than one gigabit               |
+| `l2nx.replication.view.unsent-limit` | `512KB` | a client that has more than this still to take is passed over for a moment; below `l2nx.network.outbound-limit` |
 
 A watchdog thread checks the running pass every 500 ms. A pass that never ends (an endless loop in a script) freezes
 the world, and the world cannot save from a frozen loop: `blocked-pass-exit` gives up the changes since the last save
@@ -477,6 +485,10 @@ The process never restarts itself. It exits with a code, and the supervisor deci
 | 2         | restart requested (command, schedule)        | restarts         |
 | 3         | JVM out of memory ([memory](#memory))        | restarts         |
 | 143       | stopped by SIGTERM                           | does not restart |
+
+Do not stop the server in the middle of a fort siege: that siege ends with the stop, and the fee the first clan paid for
+it is not returned. A siege whose hour passes while the server is down is not lost: it begins an hour after the start,
+or after a territory war it would run into.
 
 After a crash the next start first waits until PostgreSQL has ended the transactions the crashed process left open, as a
 commit still running could change data the server has already loaded. An abandoned one ends after 60 s at most. The log
