@@ -52,7 +52,7 @@ Sub-features: invite/answer · leave · expel · join/invite penalty · member l
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/{Clan,ClanMember}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{ClanRules,ClanDepartures,ClanWindows}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/{RequestPledgeMemberInfo,RequestPledgeExtendedInfo}.java`; also: `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ClanHandler.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/{Clan,ClanMember}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/{ClanRules,ClanDepartures,ClanWindows}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/RequestPledgeExtendedInfo.java`; also: `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 - same names under `mobius-il:java/org/l2jmobius/gameserver`; Mobius Essence: same + `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestClanAskJoinByName.java`; also: `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 - `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/ClanHandler.java`
 
@@ -83,7 +83,7 @@ Sub-features: power grades · privilege mask · member power info · pledge clas
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/ClanPrivileges.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestPledgePower,RequestPledgePowerGradeList,RequestPledgeSetMemberPowerGrade,RequestPledgeMemberPowerInfo}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/ClanPrivileges.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/{ManageRank,ShowRanks,SetMemberRank,ShowMemberRank}Handler.java`
 - Mobius IL / Essence: same file names under `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
@@ -113,7 +113,7 @@ Sub-features: academy · royal guard · knights · unit leaders · reorganize me
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestPledgeSetAcademyMaster,RequestPledgeReorganizeMember}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/village_master/ClanMaster/ClanMaster.java` (unit creation dialogs)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/clan/Clan.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/{ChangeSponsor,ExchangeMembers}Handler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/village_master/ClanMaster/ClanMaster.java` (unit creation dialogs)
 - Mobius IL / Essence: same under `mobius-il:java/org/l2jmobius/gameserver` / `mobius-ess:java/org/l2jmobius/gameserver`
 
 Packets
@@ -226,12 +226,12 @@ Sub-features: declare · reply · stop · surrender · war list · member-count 
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                                                                                          |
 | --------- | ------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | level ≥3 and `AltClanMembersForWar` (Mobius IL `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestStartPledgeWar.java`)                                                          |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestStartPledgeWar.java:54,75`)                                                                   |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/DeclareWarHandler.java`)                                                                                      |
 | Essence   | differs | mobius-ess                                    | `ClanWar` object with states `DECLARATION`, `BLOOD_DECLARATION`, `MUTUAL`, `WIN`, `LOSS`, `TIE`; timers 7 / 5 / 21 days (`mobius-ess:java/org/l2jmobius/gameserver/entity/clan/ClanWar.java:41-43`) |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestStartPledgeWar,RequestReplyStartPledgeWar,RequestStopPledgeWar,RequestReplyStopPledgeWar,RequestSurrenderPledgeWar,RequestReplySurrenderPledgeWar,RequestPledgeWarList}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/ClanWarsList.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/ClanWars.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/{DeclareWar,EndWar,ShowWars}Handler.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/ClanWarsList.java`
 - same under `mobius-il:java/org/l2jmobius/gameserver`; Mobius Essence: same + `mobius-ess:java/org/l2jmobius/gameserver/entity/clan/ClanWar.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/clan/enums/ClanWarState.java`
 
 Packets

@@ -94,7 +94,7 @@ game server only. The defaults suit a public server:
 | `l2nx.network.max-connections`                            | `10000`          | concurrent connections per server                                                                                                                   |
 | `l2nx.network.flush-interval`                             | `25ms`           | average time between two sends to one client in a crowd: longer saves CPU, shorter shows events sooner; a client that gets few packets never waits  |
 | `l2nx.network.outbound-limit`                             | `1MB`            | unsent data per connection before it is closed                                                                                                      |
-| `l2nx.network.worker-threads`                             | `0`              | event loop threads; `0` takes twice the available processors                                                                                        |
+| `l2nx.network.worker-threads`                             | `0`              | network threads; `0` takes half of the available processors, at most 8 (see [Processors](#processors))                                              |
 | `l2nx.network.write-buffer-low` / `write-buffer-high`     | `32KB` / `128KB` | unsent data per connection above which the client counts as slow (`high`) and below which it recovers (`low`); see `slow-client-timeout`            |
 | `l2nx.network.slow-client-timeout`                        | `10s`            | how long a connection may stay over `write-buffer-high` before it is closed                                                                         |
 | `l2nx.network.shutdown-quiet-period` / `shutdown-timeout` | `2s` / `15s`     | on shutdown: quiet time before the event loops stop, and the bound of each network stop step (see [Docker](#docker))                                |
@@ -233,7 +233,7 @@ defaults are starting points to be tuned under load; [load testing](/core/load-t
 | Key                                | Default       | Meaning                                                                                                         |
 | ---------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
 | `l2nx.engine.pass-min`             | `5ms`         | minimum gap between passes run for input; due timers and systems never wait                                     |
-| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown, CPU time and slowest task                                   |
+| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown, CPU time, slowest system and slowest task                                   |
 | `l2nx.engine.trigger-depth`        | `8`           | generations of same-pass follow-up work drained in one pass                                                     |
 | `l2nx.engine.packets-per-pass`     | `16`          | items one ready input source gives per pass                                                                     |
 | `l2nx.engine.deadline-budget`      | `25ms`        | time the timers of one pass may take together; the rest waits for the next pass                                 |
@@ -274,8 +274,18 @@ that a mass teleport neither stops the server nor floods the clients.
 
 | Key                                  | Default | Meaning                                                                                                             |
 | ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `l2nx.replication.view.fill-rate`    | `36MB`  | bytes a second for showing crowds to all clients together; raise it on a line faster than one gigabit               |
+| `l2nx.replication.view.fill-rate`    | `36MB`  | bytes a second for showing crowds to all clients together; raise it on a line faster than one gigabit, see below    |
 | `l2nx.replication.view.unsent-limit` | `512KB` | a client that has more than this still to take is passed over for a moment; below `l2nx.network.outbound-limit` |
+
+How long a crowd takes to appear when everybody arrives at once is set by this rate: characters shown × about 500 bytes / `fill-rate`. At 36 MB, a third of a gigabit line:
+
+| Players in one place | Each client knows its 400 nearest | Everybody knows everybody |
+| -------------------- | --------------------------------- | ------------------------- |
+| 500                  | about 3 s                         | about 4 s                 |
+| 1,000                | about 6 s                         | about 14 s                |
+| 2,500                | about 14 s                        | about 90 s                |
+
+Twice the rate halves the times and takes twice the line, and more of the processor while a crowd arrives. Leave room for the fight itself: a siege sends its own traffic at the same moment.
 
 A watchdog thread checks the running pass every 500 ms. A pass that never ends (an endless loop in a script) freezes
 the world, and the world cannot save from a frozen loop: `blocked-pass-exit` gives up the changes since the last save
@@ -360,6 +370,20 @@ queue out first; a killed or crashed process loses what is still in it, audit ch
 keep up and the queue is full, the server waits for it, so keep `./log` on a disk that is not saturated.
 `JAVA_OPTS=-Dlog4j2.asyncLoggerRingBufferSize=16384` makes the queue longer, at the cost of heap.
 
+## Processors
+
+The world of the game server runs on one thread, and everybody in the game waits when that thread waits. It needs a
+processor of its own at any moment:
+
+- **Do not share the machine with programs that take all processors:** builds, backups that compress, a second game
+  server, a database under load. In a test with 500 players beside a program that kept every processor busy, the world
+  stood still for 60 to 85 ms at a time; on the quiet machine it did not. No setting of the server cures that. Give the
+  others fewer processors (`cpuset` in Compose, `taskset` on Linux) or another machine.
+- **Network threads:** `l2nx.network.worker-threads` takes half of the processors, at most 8. Leave it there: more threads do
+  not make the game faster, they cost the world work and compete with it.
+- **A pass of the world that took too long** is in the log, `Loop world pass … took … ms`, with the time it was `on the CPU`.
+  If that is much less than the pass took, the thread did not work but waited: look at what else runs on the machine.
+
 ## Memory
 
 The start scripts set the heap (`-Xmx`) and the limit of direct memory (`-XX:MaxDirectMemorySize`). Netty uses direct
@@ -386,6 +410,14 @@ them. The numbers below the first three rows are estimates to plan with, not mea
 server needs 1 GB. `LOGIN_SERVER_OPTS` and `GAME_SERVER_OPTS` are added after the built-in flags, so a flag there
 wins. The use is in `jvm_memory_used_bytes` (heap, metaspace and code cache), `netty_allocator_memory_used_bytes`
 (network buffers) and `l2nx_geodata_memory_used_bytes`.
+
+The game server takes its whole heap when it starts (`-Xms` equals `-Xmx`, `-XX:+AlwaysPreTouch`), so that nothing has to be
+fetched from the system while people play. Change both values together: `GAME_SERVER_OPTS="-Xms2g -Xmx2g"`. With a smaller
+`-Xmx` alone the server does not start.
+
+Keep swap away from the game server. When the system moves a part of its memory to the disk, the world waits for the disk
+to get it back. `compose.yaml` allows no swap (`memswap_limit` equals `mem_limit`); without Docker turn it off (`swapoff -a`)
+or set `vm.swappiness=1`, and leave some memory of the machine free.
 
 When the heap runs out, the JVM writes a heap dump to `log/heap.hprof` and exits with code 3. The dump is as
 large as the used heap, so leave that much free disk space; the server answers nobody while it is written. It holds
