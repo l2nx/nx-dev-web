@@ -30,15 +30,13 @@ on:
         required: true
         description: "Key of the GitHub App `l2nx-ci-docs`: the push to nx-dev-web."
       NPM_TOKEN:
-        required: true
-        description: "Read token for the private @l2nx npm packages of the portal build."
+        required: false
+        description: "Read token for the private @l2nx npm packages of the portal build. Public callers only: a private one has access to the packages and grants its own token `packages: read`."
       DOCS_DENYLIST:
         required: true
         description: "Newline-separated ERE patterns of internal names that must never reach the public portal."
 
-permissions:
-  contents: read
-
+# No `permissions` here: they would cut the caller's `packages: read`, and asking for it fails the public callers.
 jobs:
   # The portal build runs npm packages, so it has its own job without the App key.
   check:
@@ -68,12 +66,14 @@ jobs:
           SECTION: ${{ inputs.section }}
           VERSION: ${{ inputs.version }}
           DOCS_DENYLIST: ${{ secrets.DOCS_DENYLIST }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN || github.token }}
         run: bash scripts/sync-docs.sh check "$SECTION" "$GITHUB_WORKSPACE/source" "$VERSION"
 
   # Fails if main moved since the check without these docs: the whole sync is then re-run, check included.
   push:
     needs: check
+    permissions:
+      contents: read
     runs-on: ${{ fromJSON(inputs.runner) }}
     steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
