@@ -12,10 +12,11 @@ https://l2nx.top/{tenantSlug}/vote?ref={ref}&server={serverSlug}
 | Part         | Required | Meaning                                                                                |
 | ------------ | -------- | -------------------------------------------------------------------------------------- |
 | `tenantSlug` | yes      | Your project slug, the same as in `https://l2nx.top/{tenantSlug}`.                     |
-| `ref`        | no       | Your identifier for this vote. Returned unchanged in the webhook and the feed.         |
+| `ref`        | no       | Any voter identifier of yours. Returned unchanged in the webhook and the feed.         |
 | `server`     | no       | Slug of one of your servers. Preselects it on the vote page; the player can change it. |
 
-Both query parameters are optional. A link without `ref` still counts for the rating, but you cannot tell who voted.
+Both query parameters are optional. A vote without `ref` still counts for the rating, and you can match the voter by
+IP: it comes with every vote.
 
 The link without a language opens the page in the player's language. To force one, add it to the path:
 `https://l2nx.top/en/{tenantSlug}/vote`, `/ru/`, `/uk/` or `/es/`. Query parameters are kept.
