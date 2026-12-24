@@ -109,12 +109,12 @@ Sub-features: room list · waiting list · owner management · room chat · (Ess
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                            |
 | --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas | `PartyMatchRoom`, `PartyMatchRoomList`, `PartyMatchWaitingList`                                                                       |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity          | same classes as IL                                                                                                                    |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | same classes as IL; nx-l2 has a slice of its own, `MatchingRooms` |
 | Essence   | differs | mobius-ess                                    | `MatchingRoomManager` + `MatchingRoom` hierarchy (`PartyMatchingRoom`, `CommandChannelMatchingRoom`), `MatchingRoomHistory`, announce |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/matching/{PartyMatchRoom,PartyMatchRoomList,PartyMatchWaitingList}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestPartyMatchConfig,RequestPartyMatchList,RequestPartyMatchDetail,RequestListPartyMatchingWaitingRoom,RequestAskJoinPartyRoom,AnswerJoinPartyRoom,RequestDismissPartyRoom,RequestWithdrawPartyRoom,RequestOustFromPartyRoom,RequestExitPartyMatchingWaitingRoom}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/matching/{MatchingRooms,MatchingRoom,PartySeekers}.java`, its commands in `matching/command/`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/groups/matching/*.java` (same names)
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/groups/matching/*.java`, `mobius-ess:java/org/l2jmobius/gameserver/managers/MatchingRoomManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestPartyMatchingHistory,RequestPartyMatchingAnnounce}.java`
 
@@ -139,12 +139,12 @@ Sub-features: ask/accept · oust · leave/delete · show parties info · channel
 | Chronicle | Present | Builds (evidence)                     | Difference                                                                                                                                                                                      |
 | --------- | ------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil | invite rule class ≥5 + skill 391 (`mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestExAskJoinMPCC.java:150`)                                                                |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity  | same (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestExAskJoinMPCC.java:128`)                                                                  |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity  | same (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/party/CommandChannelRules.java`)                                                                  |
 | Essence   | differs | mobius-ess                            | same invite rule (`:150`) + command-channel matching rooms (`RequestEx*Mpcc*Room`), config `AltCommandChannelFriends` (`mobius-ess:java/org/l2jmobius/gameserver/config/PlayerConfig.java:558`) |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/CommandChannel.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestExAskJoinMPCC,RequestExAcceptJoinMPCC,RequestExOustFromMPCC,RequestExMPCCShowPartyMembersInfo}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/{ChannelDelete,ChannelInfo,ChannelLeave}.java`; also: `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/attackable/CommandChannelTimer.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/CommandChannel.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/party/CommandChannelRules.java` and its commands in `party/command/`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/user/{ChannelDelete,ChannelInfo,ChannelLeave}.java`; also: `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/attackable/CommandChannelTimer.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/groups/CommandChannel.java`, same client packets; also: `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/attackable/CommandChannelTimer.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/groups/CommandChannel.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/groups/matching/CommandChannelMatchingRoom.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestExJoinMpccRoom,RequestExManageMpccRoom,RequestExDismissMpccRoom,RequestExWithdrawMpccRoom,RequestExListMpccWaiting,RequestExMpccPartymasterList,RequestExOustFromMpccRoom}.java`; also: `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/attackable/CommandChannelTimer.java`
 
