@@ -62,10 +62,10 @@ Account passwords and the secondary password of the character selection are stor
 parameters OWASP recommends (19 MiB of memory, 2 iterations); weaker account hashes are replaced at the next login. One
 hash takes about 20 ms of one core and 19.8 MiB of heap, so both servers bound them:
 
-| Key                                   | Login server | Game server | Meaning                                              |
-| ------------------------------------- | ------------ | ----------- | ---------------------------------------------------- |
-| `l2nx.password.max-concurrent-hashes` | `4`          | `2`         | hashes that run at once; the others wait their turn  |
-| `l2nx.password.max-queued-hashes`     | `1000`       | `256`       | hashes that may wait; one more is told to try again  |
+| Key                                   | Login server | Game server | Meaning                                                                                          |
+| ------------------------------------- | ------------ | ----------- | ------------------------------------------------------------------------------------------------ |
+| `l2nx.password.max-concurrent-hashes` | `0`          | `2`         | hashes that run at once; the others wait their turn. `0` takes half of the processors, at most 4 |
+| `l2nx.password.max-queued-hashes`     | `1000`       | `256`       | hashes that may wait; one more is told to try again                                              |
 
 The heap decides how many hashes a second the login server does, because each one leaves 19.8 MiB for the collector.
 Measured on a desktop processor with nothing else running, hashes a second:
@@ -83,7 +83,9 @@ measured alone only, in the table above, not in such a rush of players. The defa
 
 `max-queued-hashes` decides how long a player may wait before the login server says "try again". When 1,000 players came
 back within five seconds, on the same processor with the game server and the database at work beside it, the login server
-did about 85 a second and the last player waited 8 seconds. On a slower processor lower the number in proportion. The wait is the timer `executor.idle` with
+did about 85 a second and the last player waited 8 seconds. On a slower processor lower the number in proportion: with four
+processors, half of them busy with other work, the login server does about 43 a second, so the last of 500 waits 12 seconds
+and the last of 1,000 about 23. The start of the server logs how many it checks at once. The wait is the timer `executor.idle` with
 the tag `name=l2nx-password`, the hashes waiting the gauge `executor.queued`.
 
 Both servers take their network limits and timeouts from `l2nx.network.*`; a key marked "game server" applies to the
@@ -377,10 +379,11 @@ The server writes to the console and to files in `./log` relative to the distrib
 
 - `server.log`: everything the console shows;
 - `error.log`: events at `WARN` and above;
-- one file per channel: `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`, `item`,
-  `olympiad`, created on first use.
+- one file per channel: `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`,
+  `gmvalues`, `item`, `olympiad`, created on first use;
+- `gc.log`: the garbage collector and the pauses of the JVM, 5 files of 20 MB. When the world stood still, look here first.
 
-Files roll daily and at 100 MB and are compressed; compressed files older than 30 days are deleted, except those of `gmaudit`. To replace the
+Files roll daily and at 100 MB and are compressed; compressed files older than 30 days are deleted, except those of `gmaudit` and `gmvalues`. To replace the
 configuration, set the standard `logging.config`. For JSON on the console set `logging.structured.format.console` to
 `ecs`, `logstash` or `gelf`.
 
@@ -389,6 +392,36 @@ configuration, set the standard `logging.config`. For JSON on the console set `l
 parameters. Punishments given from the punishment menu, instance zone commands and items a Game Master drops are logged
 whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
 `log/GMAudit/`; those files are left as they are.
+
+`gmvalues.log` records the commands of a Game Master that give or take values: items, adena, experience, levels,
+points, skills, a rank, an access level, a clan or a residence. It does not depend on `GMAudit`. The fields are separated by a tab:
+
+- who: `Name [object id]`;
+- whom it changes: `Name [object id]`, or `-` when the line is not about one player;
+- the command as it was typed;
+- what changed: `item 57 #268435622: 10 -> 110; karma: 0 -> 11`, or `nothing changed`, `failed: ...`, `refused: ...`.
+
+A command has a line for each player it changes and further lines for what no single player holds, such as a gift to
+everybody or the former owner of a castle. An action that is only a question to the server, such as `//pledge info`,
+leaves `nothing changed`. Some commands are answered later (premium, a new clan, a fort): they leave `asked` at once and
+the answer in a line of its own. No second line means that it was not done.
+`-` as a value means that the player has none of it, or no longer has it.
+
+What this log does not see:
+
+- what is bought in a shop that a command has opened;
+- what comes after the command by the rules of the game: the experience and the items of a killed monster, the effect of
+  an item with a cast, the rewards of a siege or an event;
+- `//kill` with a radius: what each player loses, the pets, and that somebody named was not hurt after all;
+- `//setfort`: the reputation, and the fort the clan gives up for it;
+- `//endolympiad`: who has become a hero, and whether the end that was asked for succeeded;
+- castles and halls: the circlets taken from the members of the former clan, and the adena that goes back to the bidders
+  of an auctioned hall;
+- `//pledge dismiss`: how much lies in each stack of the warehouse, and the end of the alliance;
+- `//switch_gm_buffs`: the skills of the Game Master that it replaces.
+
+Punishments are in `gmaudit.log` whatever `GMAudit` says: those of the menu with their kind, and the chat bans of a
+moderator.
 
 Each log file and the console have a queue of their own, written out in the background: 16,384 lines, for `item.log`
 262,144. An ordinary stop writes the queues out first; a killed or crashed process loses what is still in them, audit channels
@@ -404,7 +437,19 @@ processor of its own at any moment:
 - **Do not share the machine with programs that take all processors:** builds, backups that compress, a second game
   server, a database under load. In a test with 500 players beside a program that kept every processor busy, the world
   stood still for 60 to 85 ms at a time; on the quiet machine it did not. No setting of the server cures that. Give the
-  others fewer processors (`cpuset` in Compose, `taskset` on Linux) or another machine.
+  others fewer processors (`cpuset` in Compose, `taskset` on Linux) or another machine. On Windows the thread of the world
+  goes before the others by itself. On Linux it does not, the JVM ignores such a wish there, so the server needs processors
+  of its own.
+- **Give the game server at least three processors of its own, not four shared with the login server and the database.**
+  The first seconds after a start are the hardest: everybody logs in at once, and both servers still compile their code.
+  With a dozen players who came in the second the port opened, on four shared processors, the world stood still for up to
+  381 ms at a time, and waited for a processor for most of it: the checks of the passwords alone took nearly one. With
+  three processors of its own two starts of three had no step over 50 ms, the longest of the third was 100 ms. With twelve,
+  on a desktop machine, 1,000 players came within five seconds, and the longest was 33 ms.
+- **With four processors for everything** the login server checks two passwords at once, half of the processors. In the
+  same rush the longest step was 109 to 206 ms then, with all four taken by passwords 149 to 381 ms. With one at a time,
+  `l2nx.password.max-concurrent-hashes: 1`, it was about 100 ms, but the last of 500 players waits 17 seconds then
+  instead of 12.
 - **Network threads:** `l2nx.network.worker-threads` takes half of the processors, at most 8. Leave it there: more threads do
   not make the game faster, they cost the world work and compete with it.
 - **A pass of the world that took too long** is in the log, `Loop world pass … took … ms`, with the time it was `on the CPU`.
@@ -469,8 +514,8 @@ With **1,000 items** per player each 1,000 players online need 0.4 GB more: 1.7 
   own limit, the network buffers took up to 43 MB with 1,000 players in one siege.
 - **`mem_limit` is `-Xmx` plus 3 GB:** both limits of direct memory and 1 GB for the rest. Without geodata the process took
   0.7 to 1.4 GB above its heap. PostgreSQL needs its own memory on top.
-- **When to raise it:** `jvm_gc_live_data_size_bytes` above 65% of `-Xmx`, or any `Allocation Stall` in the log of the
-  collector (`-Xlog:gc`): the game waits for memory then.
+- **When to raise it:** `jvm_gc_live_data_size_bytes` above 65% of `-Xmx`, or any `Allocation Stall` in
+  `log/gc.log`: the game waits for memory then.
 
 The numbers come from a machine with 4 cores and the 267 client.
 
