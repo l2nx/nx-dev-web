@@ -38,8 +38,9 @@ development only: set your own before the database is reachable from anywhere el
 
 The login server listens on one port per client protocol variant (`l2nx.login.client.ports`, a list of
 `{port, variant}`; the shipped one is `2106` for `c621`, High Five clients; port `0` binds a free port and logs it). Its blocking work (decrypting the
-credentials, the account lookup, the password check) runs at most `l2nx.login.client.max-concurrent-tasks` tasks at
-once across all connections (default `32`); the others wait their turn.
+credentials, the account lookup) runs at most `l2nx.login.client.max-concurrent-tasks` tasks at
+once across all connections (default `32`); the others wait their turn. Logins that wait for their password check do not count towards it,
+so the work of the game servers does not wait behind passwords. When too many wait (`l2nx.password.max-queued-hashes` below), a login is answered "system error, log in later".
 
 Addresses banned for good are listed in `l2nx.login.ban.addresses`: a CIDR range such as `203.0.113.0/24`, or a single
 address (an IPv6 address bans its whole /64); a malformed entry stops the login server from starting. It replaces the
@@ -59,16 +60,30 @@ affected, so a player still logs in from their own while someone guesses at thei
 
 Account passwords and the secondary password of the character selection are stored as Argon2id hashes with the
 parameters OWASP recommends (19 MiB of memory, 2 iterations); weaker account hashes are replaced at the next login. One
-hash takes about 18 ms of one core and holds about 19.8 MiB of heap while it runs, so both servers bound them:
+hash takes about 20 ms of one core and 19.8 MiB of heap, so both servers bound them:
 
 | Key                                   | Login server | Game server | Meaning                                              |
 | ------------------------------------- | ------------ | ----------- | ---------------------------------------------------- |
 | `l2nx.password.max-concurrent-hashes` | `4`          | `2`         | hashes that run at once; the others wait their turn  |
-| `l2nx.password.max-queued-hashes`     | `256`        | `256`       | hashes that may wait; one more is told to try again  |
+| `l2nx.password.max-queued-hashes`     | `1000`       | `256`       | hashes that may wait; one more is told to try again  |
 
-On the login server 4 × 19.8 MiB ≈ 79 MiB come from the `-Xmx256m` heap the start script sets. Raise the key and the heap
-together, by about 20 MiB of heap per extra hash, for example `max-concurrent-hashes: 12` with the environment variable
-`LOGIN_SERVER_OPTS=-Xmx512m` (and the [container's memory limit](#memory)). The wait is the timer `executor.idle` with
+The heap decides how many hashes a second the login server does, because each one leaves 19.8 MiB for the collector.
+Measured on a desktop processor with nothing else running, hashes a second:
+
+| At once | `-Xmx256m` | `-Xmx512m` (default) |
+| ------- | ---------- | -------------------- |
+| 1       | 48         | 49                   |
+| 4       | 105        | 129                  |
+| 8       | 100        | 158                  |
+
+**When more than 1,000 players log in at the same time,** as after a restart of a full server, give the login server more
+threads: set `l2nx.password.max-concurrent-hashes` to `8`, if it has eight processor cores to spare. Eight were
+measured alone only, in the table above, not in such a rush of players. The default heap is enough for them; for more than 8 raise the heap too, for example `LOGIN_SERVER_OPTS=-Xmx768m`, and the
+[container's memory limit](#memory) with it, or the threads only wait for the collector.
+
+`max-queued-hashes` decides how long a player may wait before the login server says "try again". When 1,000 players came
+back within five seconds, on the same processor with the game server and the database at work beside it, the login server
+did about 85 a second and the last player waited 8 seconds. On a slower processor lower the number in proportion. The wait is the timer `executor.idle` with
 the tag `name=l2nx-password`, the hashes waiting the gauge `executor.queued`.
 
 Both servers take their network limits and timeouts from `l2nx.network.*`; a key marked "game server" applies to the
@@ -257,6 +272,7 @@ What clients see of a creature's state is throttled: a first change goes out at 
 | Key                                    | Default | Meaning                                                                          |
 | -------------------------------------- | ------- | -------------------------------------------------------------------------------- |
 | `l2nx.replication.interval`            | `50ms`  | shortest time between two updates of HP, own stats or effect icons of a creature |
+| `l2nx.replication.movement-interval`   | `100ms` | the same for the movement and the target of a player and the movement of its summon, as others see them |
 | `l2nx.replication.appearance-interval` | `100ms` | the same for how others see it, the largest packet                               |
 | `l2nx.replication.pass-budget`         | `10ms`  | time one pass may spend on these updates; the rest waits for the next pass       |
 
@@ -374,10 +390,11 @@ parameters. Punishments given from the punishment menu, instance zone commands a
 whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
 `log/GMAudit/`; those files are left as they are.
 
-Log events pass through a queue of 4096 events that one background thread writes out. An ordinary stop writes the
-queue out first; a killed or crashed process loses what is still in it, audit channels included. When the disk cannot
-keep up and the queue is full, the server waits for it, so keep `./log` on a disk that is not saturated.
-`JAVA_OPTS=-Dlog4j2.asyncLoggerRingBufferSize=16384` makes the queue longer, at the cost of heap.
+Each log file and the console have a queue of their own, written out in the background: 16,384 lines, for `item.log`
+262,144. An ordinary stop writes the queues out first; a killed or crashed process loses what is still in them, audit channels
+included. The game never waits for the log: when a disk stands still or nobody reads the console, the lines that find
+their queue full are lost. The server then warns with their number, and the metric `l2nx.log.lost` counts them by
+`destination`; `l2nx.log.waiting` shows a queue that grows. Keep `./log` on a disk that is not saturated.
 
 ## Processors
 
@@ -404,19 +421,19 @@ them. The numbers below the first three rows are estimates to plan with, not mea
 
 | Part                                   | Login server | Game server |
 | -------------------------------------- | ------------ | ----------- |
-| heap, `-Xmx`                           | 256 MB       | 3072 MB     |
+| heap, `-Xmx`                           | 512 MB       | 3072 MB     |
 | network buffers, `MaxDirectMemorySize` | 128 MB       | 1024 MB     |
 | geodata, `MaxDirectMemorySize`         | none         | 1024 MB     |
 | metaspace (classes)                    | 100 MB       | 250 MB      |
 | code cache (at most 240 MB)            | 80 MB        | 240 MB      |
 | thread stacks (1 MB per thread)        | 50 MB        | 100 MB      |
 | garbage collector                      | 20 MB        | 130 MB      |
-| **sum**                                | **634 MB**   | **5840 MB** |
-| `mem_limit` in `compose.yaml`          | 768 MB       | 6144 MB     |
+| **sum**                                | **890 MB**   | **5840 MB** |
+| `mem_limit` in `compose.yaml`          | 1024 MB      | 6144 MB     |
 
 `compose.yaml` is the only Compose file that sets limits; its overrides `docker/compose.client.yaml` and
-`docker/compose.profiling.yaml` keep them. Raise the container limit together with the heap: `-Xmx512m` on the login
-server needs 1 GB. `LOGIN_SERVER_OPTS` and `GAME_SERVER_OPTS` are added after the built-in flags, so a flag there
+`docker/compose.profiling.yaml` keep them. Raise the container limit together with the heap: `-Xmx768m` on the login
+server needs 1.25 GB. `LOGIN_SERVER_OPTS` and `GAME_SERVER_OPTS` are added after the built-in flags, so a flag there
 wins. The use is in `jvm_memory_used_bytes` (heap, metaspace and code cache), `netty_allocator_memory_used_bytes`
 (network buffers) and `l2nx_geodata_memory_used_bytes`.
 
@@ -433,14 +450,15 @@ million items of theirs in the database took 95 MB. The table is for 300 items p
 | -------------- | ------------------------- | ------------ | ----------- | ------------------------------------------------------ |
 | 500            | 1.2 GB                    | 3g (default) | 6 GB        | measured                                               |
 | 1,000          | 1.4 GB                    | 3g (default) | 6 GB        | measured; a siege of all 1,000 in one place ran at 5g  |
-| 2,500          | 2.0 GB                    | 6g           | 9 GB        | calculated, all of them in one place                   |
-| 5,000          | 3.1 GB                    | 7g           | 10 GB       | calculated, 2,500 of them in one place                 |
-| 10,000         | 5.1 GB                    | 9g           | 12 GB       | calculated, 2,500 of them in one place                 |
+| 2,500          | 1.9 GB                    | 6g           | 9 GB        | calculated, all of them in one place                   |
+| 5,000          | 2.7 GB                    | 7g           | 10 GB       | calculated, 2,500 of them in one place                 |
+| 10,000         | 4.4 GB                    | 8g           | 11 GB       | calculated, 2,500 of them in one place                 |
 
-With **1,000 items** per player each 1,000 players online need 0.6 GB more: 2.0 GB in use for 1,000 players (measured), so
-`-Xmx4g`, and 11.1 GB for 10,000 (calculated), so `-Xmx18g`.
+With **1,000 items** per player each 1,000 players online need 0.4 GB more: 1.7 GB in use for 1,000 players (measured), so
+`-Xmx4g`, and 8.7 GB for 10,000 (calculated), so `-Xmx14g`.
 
-- **How the use is calculated:** the empty server holds 1.0 GB, a player 0.15 MB, a loaded item 0.9 KB.
+- **How the use is calculated:** the empty server holds 1.0 GB, a player 0.15 MB, a loaded item
+  0.65 KB (measured: 619 bytes with 100 items per player, up to 677 with 1,000).
 - **How much room it needs above that:** ZGC collects while the game goes on, so the heap has to take what is allocated
   meanwhile, and a crowd in one place allocates the most. 1,000 players in one place allocated up to 0.9 GB a second and
   ran without a stall with 1.4 GB of room, 1.6 seconds of it. The same time for 2,500 in one place is 3.5 GB, if the rate
@@ -486,11 +504,17 @@ docker build -t l2nx/login-server login/boot
   not registered on the login server (a wrong secret or hex id shows there and as an error in the log). Readiness
   leaves it out, so a login server restart does not take a running game server out of service.
 - Geodata is a volume: mount your files at `/opt/game-server/data/geodata`.
-- Stopping saves every online player and may take a while. Then each network step is bounded by
+- Stopping saves every online player: about 10 seconds with 10,000 players online, up to 30 when all of them have just changed
+  a lot (measured with the database on the same machine, one run each). It waits for the database as long as saves
+  still succeed, and gives up after `l2nx.persistence.last-saves-stall-timeout` (60 seconds) without a single one or after
+  `l2nx.persistence.last-saves-timeout` (140 seconds) in all. Every 5 seconds the log says how many saves are left; do not
+  kill the server meanwhile. What is not stored is named in the log, each holder with its tables, keys and the last
+  error, and the [exit code](#restart) says so. Then each network step is bounded by
   `l2nx.network.shutdown-timeout` (15 seconds): the game server gives its clients one (farewells and session close),
   the GS-link one more, and the event loops up to `shutdown-quiet-period` plus `shutdown-timeout`. Give the container a
-  stop timeout well above the save plus about 65 seconds (`docker stop --time 120`, Compose `stop_grace_period`); the
-  Docker default of 10 seconds is not enough. The login server waits up to 15 seconds for the GS-link streams to end,
+  stop timeout above `last-saves-timeout` plus 95 seconds: 240 seconds (`docker stop --time 240`, Compose
+  `stop_grace_period`, systemd `TimeoutStopSec`, Kubernetes `terminationGracePeriodSeconds`). The defaults, 10 seconds in
+  Docker and 30 in Kubernetes, are not enough. Whoever raises one of these raises the other too. The login server waits up to 15 seconds for the GS-link streams to end,
   then one `shutdown-timeout` for its clients, writes to the database every ban and access level the game servers sent
   before the stop, then one `shutdown-timeout` for its blocking tasks and the event loops as above, so give it at
   least 90 seconds. A ban or access level the login server has not confirmed stays in the game database
@@ -529,7 +553,7 @@ docker run -d --name login-server --stop-timeout 90 --restart on-failure \
   -p 2106:2106 -p 9014:9014 \
   l2nx/login-server
 
-docker run -d --name game-server --stop-timeout 120 --restart on-failure \
+docker run -d --name game-server --stop-timeout 240 --restart on-failure \
   -e SPRING_DATASOURCE_URL='jdbc:postgresql://db-host:5432/l2nx' \
   -e SPRING_DATASOURCE_USERNAME=l2nx_game -e SPRING_DATASOURCE_PASSWORD=change-me \
   -e L2NX_GSLINK_SECRET="$L2NX_GSLINK_SECRET" \
@@ -593,7 +617,18 @@ The process never restarts itself. It exits with a code, and the supervisor deci
 | 1         | startup failure or crash                     | restarts         |
 | 2         | restart requested (command, schedule)        | restarts         |
 | 3         | JVM out of memory ([memory](#memory))        | restarts         |
+| 4         | stopped, but not everything is saved         | restarts, unless it stopped the server itself |
 | 143       | stopped by SIGTERM                           | does not restart |
+
+What the stop could not save changes the code, except after a shutdown: whoever asks for one wants the server to stay down.
+
+| Stopped by                                        | Everything saved       | Not everything saved            |
+| ------------------------------------------------- | ---------------------- | ------------------------------- |
+| SIGTERM (`docker stop`, `systemctl stop`)         | 143, stays down        | 4, stays down                   |
+| restart by a game master or the schedule          | 2, starts again        | 4, starts again                 |
+| shutdown by a game master                         | 0, stays down          | 0, stays down; read the log     |
+
+In each case of the last column the log ends with an `ERROR` line that says how many are not saved; the list is above it.
 
 Do not stop the server in the middle of a fort siege: that siege ends with the stop, and the fee the first clan paid for
 it is not returned. A siege whose hour passes while the server is down is not lost: it begins an hour after the start,
@@ -606,7 +641,7 @@ shows a `WARN` with the pid of each, and the management port does not answer yet
 Exit code 3 covers the memory the JVM manages itself. When direct memory for network buffers runs out, the server stays
 up and closes the connection that failed, so a flood of connections cannot restart it.
 
-Docker: `--restart on-failure` (or `restart: on-failure` in Compose) restarts on 1, 2 and 3 and leaves `docker stop`
+Docker: `--restart on-failure` (or `restart: on-failure` in Compose) restarts on 1, 2, 3 and 4 and leaves `docker stop`
 alone.
 
 systemd:
@@ -619,7 +654,7 @@ ExecStart=/opt/game-server/bin/game-server
 Restart=on-failure
 RestartForceExitStatus=2
 SuccessExitStatus=143
-TimeoutStopSec=120
+TimeoutStopSec=240
 ```
 
 `SuccessExitStatus=143` makes `systemctl stop` a clean stop; `RestartForceExitStatus=2` restarts on a requested restart
