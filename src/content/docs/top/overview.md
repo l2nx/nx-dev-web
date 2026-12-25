@@ -52,11 +52,13 @@ rewards to every account a person owns.
 The l2nx.top rating is curated by published principles, not a raw vote count:
 
 - votes on l2nx.top in the current calendar month (UTC): they weigh the most;
-- the project's votes on other Lineage 2 top sites, as those sites show them.
+- the project's votes on other Lineage 2 top sites, as those sites show them;
+- the audience of streams about the project over the last 30 days: the average number of concurrent viewers. A stream
+  counts for the project its title names.
 
-Weights are not published, and vote counts and scores are not shown to anyone. The rating is recalculated every hour
-and the monthly vote count starts over at the beginning of each UTC month. An extra vote never counts against a
-project.
+Weights are not published, and vote counts and scores are not shown to anyone. The rating is recalculated every
+hour, the monthly vote count starts over at the beginning of each UTC month, and the 30-day stream window moves with
+time. An extra vote or viewer never counts against a project.
 
 A project can have a tier: ELITE, VIP or PARTNER. Its row is highlighted in the rating and in the announcements, and
 its openings come first on the home page. A tier never changes the place in the rating.
