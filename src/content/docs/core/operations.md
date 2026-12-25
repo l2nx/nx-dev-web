@@ -20,6 +20,42 @@ other game settings stay in the `.ini` files of `config/`.
 it overrides the built-in defaults. Environment variables win over the file: `SPRING_DATASOURCE_URL`,
 `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SERVER_PORT`, `SERVER_ADDRESS`.
 
+A rate in `config/Rates.ini` may be a fraction. For `QuestItemDropAmountMultiplier`, the items a monster drops for a quest, the
+fraction is the chance of one more: `0.5` gives one item in two kills, `1.5` gives one or two. Whole numbers multiply as they are,
+`0` gives none, and nobody gets more than the quest asks for. The rate multiplies quest items only: what a hunt gives that can be
+sold comes as written.
+
+**What this server adds to the official game is switched off out of the box.** To switch an addition on, set its key to `True` and
+restart:
+
+| Addition                                                              | Where                                                                   |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| A private store or workshop goes on after its player has left         | `Custom/OfflineTrade.ini`: `OfflineTradeEnable`, `OfflineCraftEnable`   |
+| Monsters appear at a random place near their own                      | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                  |
+| `.expoff` and `.expon`: a player gains no experience for a while      | `Custom/ExperienceCommand.ini`: `EnableExperienceCommand`               |
+| `/time` also shows the time of the server                             | `Custom/ServerTime.ini`: `DisplayServerTime`                            |
+| Nevit's Blessing is not limited by hunting time                       | `Player.ini`: `NevitIgnoreAdventTime`                                   |
+| Songs and dances are kept when a player leaves                        | `Player.ini`: `AltStoreDances`                                          |
+| The buffs of a clan hall cost no MP                                   | `Feature.ini`: `AltClanHallMpBuffFree`                                  |
+| Everybody may trade with the Merchant and the Blacksmith of Mammon    | `Feature.ini`: `StrictSevenSigns`, here `False` is the addition         |
+| Anything else in `Custom/`: auto play, premium, champions and the like | the file of its name                                                    |
+
+Four additions are on, each for a reason:
+
+| Addition                                                                       | Where                                                              | Why it is on                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------- |
+| Whoever lost the connection comes back into the instance                       | `General.ini`: `RestorePlayerInstance`                             | a broken line throws nobody out of a raid       |
+| Private stores keep a distance of 50 from each other and 100 from an NPC       | `Custom/PrivateStoreRange.ini`                                     | the towns stay passable                         |
+| Four languages, asked for at the first login and changed with `.lang`          | `Custom/MultilingualSupport.ini`                                   | they change texts and no rule                   |
+| Tools for the staff, as chat bans by voiced commands                           | `Custom/ChatModeration.ini`, `GMStartup*` in `General.ini`         | no player can use them                          |
+
+A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `OlympiadClassedParticipants` and
+`OlympiadNonClassedParticipants` in `Olympiad.ini`, or it never begins.
+
+**What players may leave on the ground** has two limits in `config/General.ini`: `MaxDroppedItemsPerPlayer`, 1,000 of one character, and
+`MaxDroppedItemsPerRegion`, 250 in one square of 2,048. At a limit nobody can drop more there. What a death takes falls down all the
+same, and vanishes as what a monster drops. `0` switches a limit off; thousands of things in one place slow the server down.
+
 The shared defaults of both servers:
 
 ```yaml
@@ -405,6 +441,7 @@ A command has a line for each player it changes and further lines for what no si
 everybody or the former owner of a castle. An action that is only a question to the server, such as `//pledge info`,
 leaves `nothing changed`. Some commands are answered later (premium, a new clan, a fort): they leave `asked` at once and
 the answer in a line of its own. No second line means that it was not done.
+A line that says `compared a pass later` (a fort) may also hold what the player did by themselves in that moment.
 `-` as a value means that the player has none of it, or no longer has it.
 
 What this log does not see:
@@ -412,13 +449,9 @@ What this log does not see:
 - what is bought in a shop that a command has opened;
 - what comes after the command by the rules of the game: the experience and the items of a killed monster, the effect of
   an item with a cast, the rewards of a siege or an event;
-- `//kill` with a radius: what each player loses, the pets, and that somebody named was not hurt after all;
-- `//setfort`: the reputation, and the fort the clan gives up for it;
-- `//endolympiad`: who has become a hero, and whether the end that was asked for succeeded;
-- castles and halls: the circlets taken from the members of the former clan, and the adena that goes back to the bidders
-  of an auctioned hall;
-- `//pledge dismiss`: how much lies in each stack of the warehouse, and the end of the alliance;
-- `//switch_gm_buffs`: the skills of the Game Master that it replaces.
+- `//kill` with a radius: what each player loses;
+- castles and halls: how much each member of the former clan and each bidder of an auctioned hall loses or gets back;
+- `//pledge dismiss`: which items lie in the warehouse beside the adena, only how many stacks.
 
 Punishments are in `gmaudit.log` whatever `GMAudit` says: those of the menu with their kind, and the chat bans of a
 moderator.
@@ -524,8 +557,17 @@ to get it back. `compose.yaml` allows no swap (`memswap_limit` equals `mem_limit
 or set `vm.swappiness=1`, and leave some memory of the machine free.
 
 Let no monitoring read `/proc/<pid>/smaps` or `smaps_rollup` of the game server. The kernel locks the memory of the process
-meanwhile (with a heap of 9 GB 34 ms as a rule, sometimes 0.4 s), and whatever the server asks of the system then waits. The
-process collector of Grafana Alloy does it unless `gather_smaps = false` is set. The metrics of the server itself do not.
+meanwhile (with a heap of 9 GB 34 ms as a rule, sometimes 0.4 s), and whatever the server asks of the system then waits: the world
+was seen to stand still for 0.15 s. The metrics of the server itself do not read them. Of the usual tools:
+
+| Tool | By default | What to do |
+| --- | --- | --- |
+| process-exporter | reads them | `-gather-smaps=false` |
+| Grafana Alloy, `prometheus.exporter.process` | reads them | `gather_smaps = false` |
+| cAdvisor | does not | leave `referenced_memory` among the disabled metrics |
+| Netdata, `apps.plugin` | does not | do not set `--pss` |
+| htop | does not | do not show the columns PSS, SWAP, PSSWP and EPSS |
+| node_exporter, kubelet | do not | nothing |
 
 When the heap runs out, the JVM writes a heap dump to `log/heap.hprof` and exits with code 3. The dump is as
 large as the used heap, so leave that much free disk space; the server answers nobody while it is written. It holds
@@ -700,6 +742,7 @@ systemd:
 [Service]
 WorkingDirectory=/opt/game-server
 EnvironmentFile=/opt/game-server/gslink.env
+Environment=GLIBC_TUNABLES=glibc.malloc.top_pad=67108864
 ExecStart=/opt/game-server/bin/game-server
 Restart=on-failure
 RestartForceExitStatus=2
@@ -708,5 +751,6 @@ TimeoutStopSec=240
 ```
 
 `SuccessExitStatus=143` makes `systemctl stop` a clean stop; `RestartForceExitStatus=2` restarts on a requested restart
-whatever the other settings say. `gslink.env` holds `L2NX_GSLINK_SECRET=…` and can be readable by root only, since
+whatever the other settings say. `GLIBC_TUNABLES` lets `malloc` ask the system for 64 MB at a time, about 1,000 requests
+less in four minutes of play; the Docker image sets it itself. `gslink.env` holds `L2NX_GSLINK_SECRET=…` and can be readable by root only, since
 systemd reads it before it starts the server; the login server's unit loads the same file.
