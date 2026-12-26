@@ -24,7 +24,7 @@ resolution · geodata path config.
 
 Entry points
 
-- `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/{GeoEngine,Obstacles,GeoPoint}.java`, `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/ClassicGeoEngine.java`, `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/geodata/*`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/geo/{Geo,DoorsAndFences}.java`, `nx-l2:chronicles/high-five/datapack/config/GeoEngine.ini`
+- `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/{GeoEngine,Obstacles,GeoPoint}.java`, `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/ClassicGeoEngine.java`, `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/geodata/*`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/geo/{Geo,DoorsAndFences}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/GeoSettings.java`
 - `mobius-il:java/org/l2jmobius/gameserver/geoengine/GeoEngine.java`, `mobius-il:dist/game/config/GeoEngine.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/geoengine/GeoEngine.java`
 
@@ -58,7 +58,7 @@ Sub-features: node buffer pool · diagonal moves · Z limit · path postfilter �
 
 Entry points
 
-- `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/{PathFinder,NodeBuffer}.java`, `nx-l2:chronicles/high-five/datapack/config/GeoEngine.ini` (`PathFinding = 2`)
+- `nx-l2:engine/geo/src/main/java/app/l2nx/engine/geo/classic/{PathFinder,NodeBuffer}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/GeoSettings.java` (`l2nx.geo.pathfinding`, on)
 - `mobius-il:java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/geoengine/pathfinding/PathFinding.java`
 
@@ -118,7 +118,7 @@ ID: `geo.falling-water` · Shared: **engine**
 
 Fall damage when the Z drop between two validated positions exceeds a threshold; swimming in water zones with a drowning
 timer (breath gauge) when the player stays underwater too long.
-Sub-features: fall damage (`EnableFallingDamage`) · water zone · water task with breath gauge · water switch (`AllowWater`).
+Sub-features: fall damage (`l2nx.combat.falling-hurts`) · water zone · water task with breath gauge · water switch (`l2nx.combat.drowning`).
 
 | Chronicle | Present | Builds (evidence)          | Difference |
 | --------- | ------- | -------------------------- | ---------- |
@@ -128,7 +128,7 @@ Sub-features: fall damage (`EnableFallingDamage`) · water zone · water task wi
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/WaterZone.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/movement/Breath.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`EnableFallingDamage`, `AllowWater`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/WaterZone.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/movement/Breath.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/combat/CombatSettings.java` (`l2nx.combat.falling-hurts`, `l2nx.combat.drowning`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/zone/type/WaterZone.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WaterTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/zone/type/WaterZone.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WaterTask.java`
 

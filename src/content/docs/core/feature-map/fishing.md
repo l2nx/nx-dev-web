@@ -14,7 +14,7 @@ A player equips a fishing rod and bait (lure), casts at a fishing zone, waits fo
 reeling skills against a fish HP gauge (Interlude/High Five) or lets the client auto-fish (Essence). Fishing grants fish items,
 exp/SP bonus effects and fishing-shot support.
 Sub-features: rod and bait/lure · cast at fishing zone · fish combat (pumping/reeling) · fishing shots · fishing skills
-(mastery) · Essence auto-fish · global switch (`AllowFishing`).
+(mastery) · Essence auto-fish · global switch (`l2nx.fishing.enabled`).
 
 | Chronicle | Present | Builds (evidence)                             | Difference                                                                                                                            |
 | --------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -24,7 +24,7 @@ Sub-features: rod and bait/lure · cast at fishing zone · fish combat (pumping/
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/{Angling,FishFights}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/fishing/{Fish,FishGroup,FishingMonster,FishingRod}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/{FishData,FishingMonstersData,FishingRodsData}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/Fisherman.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/FishingZone.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/FishShots.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/{Fishing,ChangeFishingMastery}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/fishing/*.xml`, `nx-l2:chronicles/high-five/datapack/data/stats/items/*.xml` (lures: `fish_groups`, `is_night_lure`, `guts_check_multiplier`), `nx-l2:chronicles/high-five/datapack/data/zones/fishing.xml` (`hot_springs`), `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AllowFishing`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/{Angling,FishFights}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/fishing/{Fish,FishGroup,FishingMonster,FishingRod}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/{FishData,FishingMonstersData,FishingRodsData}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/Fisherman.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/FishingZone.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/items/FishShots.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/{Fishing,ChangeFishingMastery}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/fishing/*.xml`, `nx-l2:chronicles/high-five/datapack/data/stats/items/*.xml` (lures: `fish_groups`, `is_night_lure`, `guts_check_multiplier`), `nx-l2:chronicles/high-five/datapack/data/zones/fishing.xml` (`hot_springs`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/FishingSettings.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/fishing/*`, `mobius-il:java/org/l2jmobius/gameserver/data/xml/{FishData,FishingMonstersData,FishingRodsData}.java`, `mobius-il:dist/game/data/scripts/handlers/skill/effects/Fishing.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/mechanics/fishing/{Fishing,FishingBait,FishingCatch,FishingEndReason,FishingEndType,FishingRod}.java`, `mobius-ess:java/org/l2jmobius/gameserver/data/xml/FishingData.java`, `mobius-ess:dist/game/data/Fishing.xml`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/ExRequestAutoFish.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/conditions/OpFishing{Cast,Pumping,Reeling}SkillCondition.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/FishingExpSpBonus.java`
 
@@ -57,8 +57,8 @@ Sub-features: fish table · fishing monsters · rewards per bait/rod · Essence 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/{FishData,FishingMonstersData}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/fishing/{fishes,fishingMonsters}.xml`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/WarriorFishingBlock.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Q00426_QuestForFishingShot`
-- `mobius-il:dist/game/data/stats/fishing/{fishes,fishingMonsters}.xml`, `mobius-il:dist/game/data/scripts/ai/others/WarriorFishingBlock.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/{FishData,FishingMonstersData}.java`, `nx-l2:chronicles/high-five/datapack/data/stats/fishing/{fishes,fishingMonsters}.xml`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/WarriorFishingBlock/WarriorFishingBlock.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Q00426_QuestForFishingShot`
+- `mobius-il:dist/game/data/stats/fishing/{fishes,fishingMonsters}.xml`, `mobius-il:dist/game/data/scripts/ai/others/WarriorFishingBlock/WarriorFishingBlock.java`
 - `mobius-ess:dist/game/data/Fishing.xml`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/fishing/FishingCatch.java`
 
 Packets
@@ -87,7 +87,7 @@ Sub-features: ranking table · cycle reset · rewards by place · ranking window
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/FishingChampionshipManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/command/ShowFishingRankingHandler.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AltFishChampionshipEnabled`, `AltFishChampionshipRewardItemId`, `AltFishChampionshipReward1..5`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/FishingChampionshipManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/command/ShowFishingRankingHandler.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fishing/FishingSettings.java` (`l2nx.fishing.championship`)
 - `mobius-il:java/org/l2jmobius/gameserver/managers/FishingChampionshipManager.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestExFishRanking.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestExFishRanking.java` (stub)
 

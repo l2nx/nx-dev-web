@@ -49,12 +49,12 @@ status commands.
 | Chronicle | Present | Builds (evidence)          | Difference                                                                                                            |
 | --------- | ------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Interlude | no      | mobius-il, acis            | —                                                                                                                     |
-| High Five | yes     | nx-l2, l2j-server, sunrise | baseline: `HellboundEngine`, trust points, spawns, instances                                                          |
+| High Five | yes     | nx-l2, l2j-server, sunrise | baseline: `HellboundIsland`, `HellboundTrust`, instances                                                                |
 | Essence   | differs | mobius-ess                 | island as a hunting area only: zone, `Aizen`, `Deiman`, `Satina`, `Ryuminir`, citadel teleport; no trust/stage engine |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/{HellboundEngine,HellboundLoader,HellboundPointData,HellboundSpawns}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/AI/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/Instances/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Hellbound.java`, `nx-l2:chronicles/high-five/datapack/data/scripts/ai/areas/Hellbound/{hellboundTrustPoints,hellboundSpawns}.xml`, `nx-l2:chronicles/high-five/datapack/data/spawns/Hellbound/Hellbound.xml`, `nx-l2:chronicles/high-five/datapack/config/Custom/HellboundStatus.ini`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/{HellboundLoader,HellboundTrust/HellboundTrust,HellboundTrust/TrustPoints}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/hellbound/{Hellbound,HellboundIsland,HellboundSpawns}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/AI/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Hellbound/Instances/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/HellboundStatus.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/hellbound/**`, `nx-l2:chronicles/high-five/datapack/data/scripts/ai/areas/Hellbound/hellboundTrustPoints.xml`, `nx-l2:chronicles/high-five/datapack/data/HellboundSpawns.xml`, `nx-l2:chronicles/high-five/datapack/data/spawns/Hellbound/Hellbound.xml`, `nx-l2:chronicles/high-five/datapack/config/Custom/HellboundStatus.ini`
 - `mobius-ess:dist/game/data/scripts/ai/areas/Hellbound/{Aizen,Deiman,Satina,Ryuminir,IvoryTowerTeleportZones}.java`, `mobius-ess:dist/game/data/scripts/ai/areas/Hellbound/CitadelTeleport/*`, `mobius-ess:dist/game/data/zones/hellbound.xml`
 
 Packets
@@ -89,7 +89,7 @@ not published.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/{SeedOfDestructionManager,SeedOfInfinityManager}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/GraciaLoader.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/AI/EnergySeeds.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/AI/SeedOfAnnihilation/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/instances/**`, `nx-l2:chronicles/high-five/datapack/config/GraciaSeeds.ini`, `nx-l2:chronicles/high-five/datapack/data/spawns/Gracia/**`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/SeedOfDestructionManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/gracia/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/GraciaLoader.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/AI/EnergySeeds.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/AI/SeedOfAnnihilation/**`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/instances/**`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/gracia/GraciaSettings.java` (`l2nx.gracia`), `nx-l2:chronicles/high-five/datapack/data/spawns/Gracia/**`
 
 Packets
 
@@ -145,7 +145,7 @@ Sub-features: alliance level quests · support NPC (Ketra, Varka) · hostile beh
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/VarkaKetra.java`, `nx-l2:chronicles/high-five/datapack/data/teleporters/others/{Ketra,Varka}.xml`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/KetraOrcOutpust/KetraOrcSupport/KetraOrcSupport.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/VarkaSilenosBarracks/VarkaSilenosSupport/VarkaSilenosSupport.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/VarkaKetra/VarkaKetra.java`, `nx-l2:chronicles/high-five/datapack/data/teleporters/others/{Ketra,Varka}.xml`
 - `mobius-il:dist/game/data/scripts/ai/areas/KetraOrcOutpust/**`, `mobius-il:dist/game/data/scripts/ai/areas/VarkaSilenosBarracks/**`
 
 Packets
@@ -172,7 +172,7 @@ Sub-features: valley monster AI · Dragon Vortex raids · Separated Soul telepor
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/{DragonValley,LairOfAntharas}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/DragonVortex/DragonVortex.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/SeparatedSoul/SeparatedSoul.java`, `nx-l2:chronicles/high-five/datapack/data/spawns/Giran/DragonValley.xml`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/{DragonValley,LairOfAntharas/LairOfAntharas}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/DragonVortex/DragonVortex.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/DragonValley/SeparatedSoul/SeparatedSoul.java`, `nx-l2:chronicles/high-five/datapack/data/spawns/Giran/DragonValley.xml`
 - `mobius-ess:dist/game/data/scripts/ai/areas/DragonValley/{CaveMaiden,DragonValleySaturdaySpawn}.java`, `mobius-ess:dist/game/data/scripts/ai/areas/DragonValley/Fellow/Fellow.java`
 
 Packets

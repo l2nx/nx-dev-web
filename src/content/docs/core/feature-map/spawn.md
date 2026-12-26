@@ -171,12 +171,12 @@ Sub-features: chance and level window · stat multipliers · extra drop / adena 
 | Chronicle | Present | Builds (evidence)                                                                            | Difference                                                                                                 |
 | --------- | ------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Interlude | differs | mobius-il (custom backport), l2jfrozen (`champion.properties`); not in aCis                  | Mobius `ChampionMonsters.ini` vs L2jFrozen `config/fun/champion.properties`                                |
-| High Five | yes     | nx-l2 (`ChampionMonsters.ini`), eternity (`mods/champion.ini`), sunrise (`ChampionMobs.ini`) | baseline                                                                                                   |
+| High Five | yes     | nx-l2 (`l2nx.monster.champions`), eternity (`mods/champion.ini`), sunrise (`ChampionMobs.ini`) | baseline                                                                                                   |
 | Essence   | yes     | mobius-ess                                                                                   | stat finalizers (`PAttackFinalizer`, `MAttackFinalizer`, `RegenHPFinalizer`, ...) read the champion config |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/ChampionMonstersConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Attackable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Creature.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/ChampionMonsters.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/ChampionSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Attackable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Creature.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/ChampionMonstersConfig.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/Attackable.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/ChampionMonstersConfig.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Attackable.java`, stat finalizers under `mobius-ess:java/org/l2jmobius/gameserver/mechanics/stats/finalizers`
 
@@ -200,12 +200,12 @@ Sub-features: per-kind multipliers · config toggle.
 | Chronicle | Present | Builds (evidence)                | Difference                            |
 | --------- | ------- | -------------------------------- | ------------------------------------- |
 | Interlude | differs | mobius-il (custom backport only) | not found in aCis / L2jFrozen         |
-| High Five | yes     | nx-l2 (`NpcStatMultipliers.ini`) | baseline                              |
+| High Five | yes     | nx-l2 (`l2nx.npc.multipliers`)   | baseline                              |
 | Essence   | yes     | mobius-ess                       | same config, applied in `NpcTemplate` |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/NpcStatMultipliersConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/NpcStatMultipliers.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/npc/NpcMultipliersSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/NpcStatMultipliersConfig.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/NpcStatMultipliersConfig.java`
 

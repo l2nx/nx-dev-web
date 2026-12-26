@@ -28,7 +28,7 @@ Entry points
 
 Packets: none dedicated (NPC HTML dialogs; item `Lottery Ticket`).
 
-Notes: config keys `AllowLottery`, `AltLotteryPrize`, `AltLotteryTicketPrice`, `AltLottery5NumberRate` (General.ini) in both IL and HF.
+Notes: `AllowLottery`, `AltLotteryPrize`, `AltLotteryTicketPrice`, `AltLottery5NumberRate` (General.ini) in IL, `l2nx.lottery` in nx-l2.
 
 ### minigame.monster-race — Monster race
 
@@ -45,7 +45,7 @@ Sub-features: race simulation · bet tickets · race info packet · spectator zo
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/MonsterRaceManager.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/minigame/MonsterRaceManager.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/games/MonsterRaceManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/games/MonsterRaceManager.java`
 
@@ -74,7 +74,7 @@ Sub-features: registration · arenas · waiting room · points · rewards · ran
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/KrateisCubeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/krateisCube/{KrateiArena.java,KrateiCubePlayer.java,KrateisReward.java,KrateiMsgType.java}`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/FantasyIsle/KrateisCube.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/KrateisCubeManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/krateisCube/{KrateiArena.java,KrateiCubePlayer.java,KrateisReward.java,KrateiMsgType.java}`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/FantasyIsle/KrateisCube/KrateisCube.java`
 
 Packets
 
@@ -99,7 +99,7 @@ Sub-features: registration · waiting · arenas · scheduled battle periods · b
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/UndergroundColiseumManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/undergroundColiseum/{UCArena.java,UCTeam.java,UCWaiting.java,UCReward.java,UCBestTeam.java,UCPoint.java,UCRunningTask.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/UndergroundColiseumConfig.java`, `nx-l2:chronicles/high-five/datapack/config/UndergroundColiseum.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/UndergroundColiseumManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/undergroundColiseum/{UCArena.java,UCTeam.java,UCWaiting.java,UCReward.java,UCBestTeam.java,UCPoint.java,UCRunningTask.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/undergroundColiseum/UndergroundColiseumSettings.java` (`l2nx.underground-coliseum`)
 - `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ExPVPMatchRecord.java`
 
 Packets
@@ -108,7 +108,7 @@ Packets
 | --------- | --------------- | ------------------------------------------------------- |
 | High Five | —               | `ExPVPMatchRecord` `FE:7E`, `ExPVPMatchUserDie` `FE:7F` |
 
-Notes: schedule key is `BattleStartRrule`, `BattlePeriod`, `AllowAnnouncements`, `PartySize` in the HF config.
+Notes: in nx-l2 the schedule and the size of a party are `l2nx.underground-coliseum`.
 
 ### minigame.block-checker — Handy's Block Checker
 
@@ -125,7 +125,7 @@ Sub-features: team vote / enter · block spawn · points · reward.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/HandysBlockCheckerManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/BlockCheckerManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/FantasyIsle/HandysBlockCheckerEvent.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/HandysBlockCheckerManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/games/BlockCheckerManager.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/FantasyIsle/HandysBlockCheckerEvent/HandysBlockCheckerEvent.java`
 
 Packets
 
@@ -133,7 +133,7 @@ Packets
 | --------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | High Five | `REQUEST_EX_CUBE_GAME_CHANGE_TEAM` `D0:5A`, `REQUEST_EX_CUBE_GAME_READY_ANSWER` `D0:5C` | `EX_BLOCK_UP_SET_LIST` `FE:97`, `EX_BLOCK_UP_SET_STATE` `FE:98` |
 
-Notes: `EnableBlockCheckerEvent`, `BlockCheckerMinTeamMembers` in the config.
+Notes: `l2nx.block-checker.enabled` and `l2nx.block-checker.min-team` in the settings.
 
 Known fixes: `l2j-server@a9ba7a24cd` (2014-01-22, crash-npe) — BETA: Fixed an `IndexOutOfBoundsException` in `HandysBlockCheckerManager`.
 

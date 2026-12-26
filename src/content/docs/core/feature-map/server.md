@@ -23,7 +23,7 @@ Sub-features: boot · shutdown/restart countdown · scheduled restart · precaut
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/{Shutdown.java,GameServer.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/{ServerRestartManager.java,PrecautionaryRestartManager.java}`, `nx-l2:chronicles/high-five/datapack/config/Server.ini` (`ServerRestartScheduleEnabled`, `ServerRestartScheduleCountdown`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/{Shutdown.java,GameServer.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/{ServerRestartManager.java,PrecautionaryRestartManager.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ScheduledRestartSettings,RestartUnderLoadSettings}.java` (`l2nx.game.restart`)
 - `mobius-il:java/org/l2jmobius/gameserver/Shutdown.java`, `mobius-il:java/org/l2jmobius/gameserver/managers/ServerRestartManager.java`
 
 Packets
@@ -34,7 +34,7 @@ Packets
 | High Five | `Logout` `00`, `RequestRestart` `57`, `RequestRestartPoint` `7D` | `ServerClose` `20`, `RestartResponse` `71`, `LogOutOk` `84`, `ExRestartClient` `FE:48`, `ExRestartResponse` `FE:C8` |
 | Essence   | `Logout` `00`, `RequestRestart` `57`, `RequestRestartPoint` `7D` | `ServerClose` `20`, `RestartResponse` `71`, `LogOutOk` `84`, `ExRestartClient` `FE:49`, `ExRestartResponse` `FE:CA` |
 
-Notes: `ServerRestartScheduleEnabled = False` by default in nx-l2 (`Server.ini:204`).
+Notes: the scheduled restart is off by default in nx-l2 (`l2nx.game.restart.scheduled.enabled`).
 
 Known fixes: `sunrise@5cc74a4c9a` (2015-03-04, other) — Reworked back up manager More options added For scheduled back ups etc Now you can add full path for back ups and different HD
 
@@ -54,7 +54,7 @@ In nx-l2 all dialog pages are read at boot: after an edit of a page on a running
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ConfigLoader,ConfigReader,GeneralConfig,ServerConfig}.java`, `nx-l2:libs/network/src/main/java/app/l2nx/network/config/NetworkProperties.java`, `nx-l2:chronicles/high-five/datapack/config/Development.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{ConfigLoader,ConfigReader,GameSettings,ServerConfig}.java`, `nx-l2:libs/network/src/main/java/app/l2nx/network/config/NetworkProperties.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{GameSettings,DevelopmentSettings}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/`, `mobius-il:dist/game/config/`
 
 Packets: none.
@@ -169,7 +169,7 @@ Sub-features: auto announcements · event announcements · boss announce · PvP 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/AnnouncementsTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/announce/{Announcement.java,AutoAnnouncement.java,EventAnnouncement.java}`, `nx-l2:chronicles/high-five/datapack/config/Custom/{BossAnnouncements.ini,PvpAnnounce.ini}`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/AnnouncementsTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/announce/EventAnnouncement.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/Announcement.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/chat/AutoAnnouncement.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/{raidboss/RaidBossSettings,pvp/PvpSettings}.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/RaidDropAnnounceData.java`
 
 Packets
@@ -223,7 +223,7 @@ Sub-features: game client and connection state · packet handler and opcode tabl
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/GameClient.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/pipeline/{GamePacketDecoder,VersionHandshakeDecoder}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/{ClientPackets,ExClientPackets}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ServerPackets.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/session/GameContexts.java`, `nx-l2:chronicles/high-five/datapack/config/Server.ini`, `nx-l2:libs/network`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/GameClient.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/pipeline/{GamePacketDecoder,VersionHandshakeDecoder}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/clientpackets/{ClientPackets,ExClientPackets}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/ServerPackets.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/session/GameContexts.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/{GameClientSettings,DevelopmentSettings}.java`, `nx-l2:libs/network`
 - `mobius-il:java/org/l2jmobius/gameserver/network/GamePacketHandler.java`, `mobius-il:dist/game/config/Server.ini`
 
 Packets
@@ -275,12 +275,12 @@ Sub-features: chat log · item log (small/ids only/list) · enchant logs · GM a
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/GMAudit.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`LogChat:106`, `LogItems:111`, `LogItemEnchants:131`, `GMAudit:141`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/GMAudit.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/AuditSettings.java`
 - `mobius-il:java/org/l2jmobius/log/filter/GMAuditFilter.java`
 
 Packets: none.
 
-Notes: nx-l2 defaults: `LogChat = False`, `LogItems = False`, `GMAudit = False`.
+Notes: nx-l2 writes none of it unless `l2nx.audit` says so.
 
 ### server.remote-admin — Remote administration
 

@@ -5,14 +5,14 @@ description: Configure, monitor, containerize and restart the nx-l2 login and ga
 
 Both servers run on Spring Boot. This page covers what an operator sets and watches. The login settings are
 `l2nx.login.*` keys of `application.yaml`, the network settings of both servers `l2nx.network.*`, the link between
-the servers `spring.grpc.*` and `l2nx.gslink.*`, the postbox `l2nx.mail.*` ([mail](/core/features/mail/#settings)); the
-other game settings stay in the `.ini` files of `config/`.
+the servers `spring.grpc.*` and `l2nx.gslink.*`, the postbox `l2nx.mail.*` ([mail](/core/features/mail/#settings)), the
+game server itself `l2nx.game.*`; the other game settings stay in the `.ini` files of `config/`.
 
 ## Configuration
 
 | Where                     | What                                                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config/*.ini`            | game settings, client ports (game server only)                                                                                                                |
+| `config/*.ini`            | game settings (game server only)                                                                                                                              |
 | `config/application.yaml` | database, management port and address, logging, `l2nx.login.*`, `l2nx.network.*`, the GS-link (`spring.grpc.*`, `l2nx.gslink.*`), the postbox (`l2nx.mail.*`) |
 | environment variables     | override the Spring Boot keys of the file and of the built-in defaults                                                                                        |
 
@@ -20,7 +20,50 @@ other game settings stay in the `.ini` files of `config/`.
 it overrides the built-in defaults. Environment variables win over the file: `SPRING_DATASOURCE_URL`,
 `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SERVER_PORT`, `SERVER_ADDRESS`.
 
-A rate in `config/Rates.ini` may be a fraction. For `QuestItemDropAmountMultiplier`, the items a monster drops for a quest, the
+A misspelt name under `l2nx` stops the start. The server names it with its file and line:
+
+```text
+The server has no setting with this name:
+    l2nx.network.auth-timeot (URL [file:config/application.yaml] - 6:18)
+```
+
+The `.ini` files move to `application.yaml` one after another. While a file that has moved still lies in `config/`, the game
+server does not start: it lists what you have changed in it, under the new names. Copy that and delete the file.
+Every file that is no longer in `config/` of the distribution has moved.
+
+`//reload config` takes all changed settings or, when one is wrong, none. It names those that only a start reads. Packet
+logging switched by `//debug packets` stays as the game master has set it until the server stops. Without the command it is a
+level of the log: `logging.level.packets.server: debug` for what the server sends, `packets.client` and
+`packets.extended-client` for what comes in, and `packets.server.UserInfo: "off"` leaves one packet out.
+
+### All settings
+
+Every setting with its default and its meaning: [game server](/core/settings/), [login server](/core/settings-login/). Both pages are
+written from the code. They also say which settings `//reload config` changes and which need a start. What a game master has set by
+command for the server list holds until the server stops.
+
+A name goes into the file as a path. This opens another port, asks for names with a capital first and restarts the server twice a day:
+
+```yaml
+l2nx:
+  game:
+    client:
+      port: 7778
+    names:
+      character: "[A-Z][a-z]*"
+    restart:
+      scheduled:
+        enabled: true
+        times: "08:00, 20:00"
+        days: monday, thursday
+```
+
+Put a time of day and a regular expression in quotes: without them YAML reads `20:00` as a number and `[A-Z]` as a list. As a
+variable, the port is `L2NX_GAME_CLIENT_PORT`.
+
+### Rates and additions
+
+A rate (`l2nx.rates`) may be a fraction. For `quest.item-drop`, the items a monster drops for a quest, the
 fraction is the chance of one more: `0.5` gives one item in two kills, `1.5` gives one or two. Whole numbers multiply as they are,
 `0` gives none, and nobody gets more than the quest asks for. The rate multiplies quest items only: what a hunt gives that can be
 sold comes as written.
@@ -28,33 +71,37 @@ sold comes as written.
 **What this server adds to the official game is switched off out of the box.** To switch an addition on, set its key to `True` and
 restart:
 
-| Addition                                                              | Where                                                                   |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| A private store or workshop goes on after its player has left         | `Custom/OfflineTrade.ini`: `OfflineTradeEnable`, `OfflineCraftEnable`   |
-| Monsters appear at a random place near their own                      | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                  |
-| `.expoff` and `.expon`: a player gains no experience for a while      | `Custom/ExperienceCommand.ini`: `EnableExperienceCommand`               |
-| `/time` also shows the time of the server                             | `Custom/ServerTime.ini`: `DisplayServerTime`                            |
-| Nevit's Blessing is not limited by hunting time                       | `Player.ini`: `NevitIgnoreAdventTime`                                   |
-| Songs and dances are kept when a player leaves                        | `Player.ini`: `AltStoreDances`                                          |
-| The buffs of a clan hall cost no MP                                   | `Feature.ini`: `AltClanHallMpBuffFree`                                  |
-| Everybody may trade with the Merchant and the Blacksmith of Mammon    | `Feature.ini`: `StrictSevenSigns`, here `False` is the addition         |
-| Anything else in `Custom/`: auto play, premium, champions and the like | the file of its name                                                    |
+| Addition                                                               | Where                                                                        |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A private store or workshop goes on after its player has left          | `l2nx.trade.offline`: `stores`, `workshops`                                  |
+| Monsters appear at a random place near their own                       | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                       |
+| `.expoff` and `.expon`: a player earns no experience for a while       | `l2nx.chat.commands`: `experience`                                           |
+| `/time` also shows the time of the server                              | `l2nx.chat.commands`: `server-time`                                          |
+| Nevit's Blessing is not limited by hunting time                        | `l2nx.nevit`: `blessed-any-time`                                             |
+| Songs and dances are kept when a player leaves                         | `l2nx.skill.effects.kept`: `dances`                                          |
+| The buffs of a clan hall cost no MP                                    | `l2nx.clan-hall`: `magic-costs-no-mp`                                        |
+| Everybody may trade with the Merchant and the Blacksmith of Mammon     | `l2nx.seven-signs`: `mammons-only-for-winners`, here `false` is the addition |
+| Anything else in `Custom/`: auto play, premium, champions and the like | the file of its name                                                         |
 
 Four additions are on, each for a reason:
 
-| Addition                                                                       | Where                                                              | Why it is on                                    |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------- |
-| Whoever lost the connection comes back into the instance                       | `General.ini`: `RestorePlayerInstance`                             | a broken line throws nobody out of a raid       |
-| Private stores keep a distance of 50 from each other and 100 from an NPC       | `Custom/PrivateStoreRange.ini`                                     | the towns stay passable                         |
-| Four languages, asked for at the first login and changed with `.lang`          | `Custom/MultilingualSupport.ini`                                   | they change texts and no rule                   |
-| Tools for the staff, as chat bans by voiced commands                           | `Custom/ChatModeration.ini`, `GMStartup*` in `General.ini`         | no player can use them                          |
+| Addition                                                                 | Where                                                                   | Why it is on                              |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------- |
+| Whoever lost the connection comes back into the instance                 | `l2nx.reflection.kept-after-logout`                                       | a broken line throws nobody out of a raid |
+| Private stores keep a distance of 50 from each other and 100 from an NPC | `l2nx.trade.private-store-distance`: `from-player`, `from-npc`          | the towns stay passable                   |
+| Four languages, asked for at the first login and changed with `.lang`    | `l2nx.languages`: `offered.p267`, `offered.p557`, `fallback`, `command` | they change texts and no rule             |
+| Tools for the staff, as chat bans by voiced commands                     | `l2nx.chat.moderation.commands`, `l2nx.admin.entry`                       | no player can use them                    |
 
-A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `OlympiadClassedParticipants` and
-`OlympiadNonClassedParticipants` in `Olympiad.ini`, or it never begins.
+A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `l2nx.olympiad.participants.classed` and
+`non-classed`, or it never begins.
 
-**What players may leave on the ground** has two limits in `config/General.ini`: `MaxDroppedItemsPerPlayer`, 1,000 of one character, and
-`MaxDroppedItemsPerRegion`, 250 in one square of 2,048. At a limit nobody can drop more there. What a death takes falls down all the
-same, and vanishes as what a monster drops. `0` switches a limit off; thousands of things in one place slow the server down.
+**What players drop** lies in the world for a week and survives a restart: `l2nx.loot.ground.laid-down-lifetime`,
+in real time, `0s` for ever. The drops of monsters vanish after ten minutes and with a restart, unless
+`l2nx.loot.ground.monster-loot-saved` is `true`.
+
+Two limits say how much players may leave there: `l2nx.loot.ground.most-per-character`, 1,000 of one character, and `most-per-region`,
+250 in one square of 2,048. At a limit nobody can drop more there. What a death takes falls down all the same, and vanishes as what a
+monster drops. `0` switches a limit off; thousands of things in one place slow the server down.
 
 The shared defaults of both servers:
 
@@ -68,7 +115,7 @@ server:
 
 The user and the schema are set per server: `l2nx_login` and `login` for the login server, `l2nx_game` and `game` for
 the game server (`spring.datasource.username`, `l2nx.database.schema`). The pool holds 5 connections on the login
-server and 10 on the game server (`spring.datasource.hikari.maximum-pool-size`). There is no
+server and 14 on the game server (`spring.datasource.hikari.maximum-pool-size`). There is no
 default password: set `spring.datasource.password` in `config/application.yaml` or `SPRING_DATASOURCE_PASSWORD`. If the
 database asks for a password and the server has none, the server stops at start and names both.
 
@@ -96,12 +143,9 @@ affected, so a player still logs in from their own while someone guesses at thei
 
 Account passwords and the secondary password of the character selection are stored as Argon2id hashes with the
 parameters OWASP recommends (19 MiB of memory, 2 iterations); weaker account hashes are replaced at the next login. One
-hash takes about 20 ms of one core and 19.8 MiB of heap, so both servers bound them:
-
-| Key                                   | Login server | Game server | Meaning                                                                                          |
-| ------------------------------------- | ------------ | ----------- | ------------------------------------------------------------------------------------------------ |
-| `l2nx.password.max-concurrent-hashes` | `0`          | `2`         | hashes that run at once; the others wait their turn. `0` takes half of the processors, at most 4 |
-| `l2nx.password.max-queued-hashes`     | `1000`       | `256`       | hashes that may wait; one more is told to try again                                              |
+hash takes about 20 ms of one core and 19.8 MiB of heap, so both servers bound them by
+`l2nx.password.max-concurrent-hashes` and `l2nx.password.max-queued-hashes`
+([login server](/core/settings-login/#l2nxpassword), [game server](/core/settings/#l2nxpassword)).
 
 The heap decides how many hashes a second the login server does, because each one leaves 19.8 MiB for the collector.
 Measured on a desktop processor with nothing else running, hashes a second:
@@ -124,33 +168,10 @@ processors, half of them busy with other work, the login server does about 43 a 
 and the last of 1,000 about 23. The start of the server logs how many it checks at once. The wait is the timer `executor.idle` with
 the tag `name=l2nx-password`, the hashes waiting the gauge `executor.queued`.
 
-Both servers take their network limits and timeouts from `l2nx.network.*`; a key marked "game server" applies to the
-game server only. The defaults suit a public server:
-
-| Key                                                       | Default          | Meaning                                                                                                                                             |
-| --------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `l2nx.network.transport`                                  | `auto`           | `auto` (epoll on Linux, NIO elsewhere), `epoll`, `nio`, `io-uring`                                                                                  |
-| `l2nx.network.max-frame`                                  | `16KB`           | largest packet a client may send (login: `2KB`)                                                                                                     |
-| `l2nx.network.handshake-timeout`                          | `10s`            | time from the connection to the protocol version (game server) or `AuthGameGuard` (login server)                                                    |
-| `l2nx.network.auth-timeout`                               | `60s`            | time from the connection to a completed login or game server authentication                                                                         |
-| `l2nx.network.ping-interval`                              | `30s`            | game server, once the account is accepted: silence that sends the client a ping                                                                     |
-| `l2nx.network.ping-misses`                                | `3`              | game server: unanswered pings in a row that close the connection                                                                                    |
-| `l2nx.network.inbound-queue-limit`                        | `256`            | game server: packets of one client that wait before the server stops reading from it; it reads on when half have run                                |
-| `l2nx.network.rate-limit.packets.burst` / `.per-second`   | `200` / `100`    | packets one client may send at once / per second (the login server's own settings: `16` / `8`); over it the server stops reading the client until it catches up |
-| `l2nx.network.rate-limit.bytes.burst` / `.per-second`     | `256KB` / `64KB` | the same in bytes (login: `16KB` / `8KB`); the burst is at least `max-frame`                                                     |
-| `l2nx.network.rate-limit.paused-before-close`             | `30s`            | how long within a minute the server may not read a client because of its rate before it disconnects it as a flood                |
-| `l2nx.network.packets-per-drain`                          | `16`             | game server: packets of one client run in one turn before other clients get theirs                                                                  |
-| `l2nx.network.max-concurrent-drains`                      | `32`             | game server: clients whose packets run at the same time                                                                                             |
-| `l2nx.network.decode-error-limit.count` / `.window`       | `10` / `60s`     | game server: malformed packets in the game, and failed packets at any stage, tolerated per client within the window before the connection is closed |
-| `l2nx.network.connections-per-ip`                         | `10`             | concurrent connections from one IPv4 address or IPv6 /64                                                                                                           |
-| `l2nx.network.accept-per-ip-per-second`                   | `5`              | new connections per second from one IPv4 address or IPv6 /64                                                                                                       |
-| `l2nx.network.max-connections`                            | `10000`          | concurrent connections per server                                                                                                                   |
-| `l2nx.network.flush-interval`                             | `25ms`           | average time between two sends to one client in a crowd: longer saves CPU, shorter shows events sooner; a client that gets few packets never waits  |
-| `l2nx.network.outbound-limit`                             | `1MB`            | unsent data per connection before it is closed                                                                                                      |
-| `l2nx.network.worker-threads`                             | `0`              | network threads; `0` takes half of the available processors, at most 8 (see [Processors](#processors))                                              |
-| `l2nx.network.write-buffer-low` / `write-buffer-high`     | `32KB` / `128KB` | unsent data per connection above which the client counts as slow (`high`) and below which it recovers (`low`); see `slow-client-timeout`            |
-| `l2nx.network.slow-client-timeout`                        | `10s`            | how long a connection may stay over `write-buffer-high` before it is closed                                                                         |
-| `l2nx.network.shutdown-quiet-period` / `shutdown-timeout` | `2s` / `15s`     | on shutdown: quiet time before the event loops stop, and the bound of each network stop step (see [Docker](#docker))                                |
+Both servers take their network limits and timeouts from `l2nx.network.*`
+([login server](/core/settings-login/#l2nxnetwork), [game server](/core/settings/#l2nxnetwork)). The defaults suit a public server. Where the
+meaning begins with "game server", the login server does not use it. For the network threads see [Processors](#processors), for
+the stop see [Docker](#docker).
 
 After authentication a login session is no longer bound by `auth-timeout`: it stays open for at most 5 minutes in
 total, then the server tells the client the session has expired and closes it, so the client returns to the login
@@ -280,59 +301,27 @@ and the same for `login`. PostgreSQL warns about a collation version mismatch in
 
 ### Game loop (game server)
 
-The game server runs the world on partition loops. The `l2nx.engine.*` keys of `application.yaml` tune them; the
+The game server runs the world on partition loops. [`l2nx.engine.*`](/core/settings/#l2nxengine) tunes them; the
 defaults are starting points to be tuned under load; [load testing](/core/load-testing/) shows how to measure them.
-
-| Key                                | Default       | Meaning                                                                                                         |
-| ---------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `l2nx.engine.pass-min`             | `5ms`         | minimum gap between passes run for input; due timers and systems never wait                                     |
-| `l2nx.engine.pass-budget`          | `50ms`        | a longer pass is counted and logged with its phase breakdown, CPU time, slowest system and slowest task                                   |
-| `l2nx.engine.trigger-depth`        | `8`           | generations of same-pass follow-up work drained in one pass                                                     |
-| `l2nx.engine.packets-per-pass`     | `16`          | items one ready input source gives per pass                                                                     |
-| `l2nx.engine.deadline-budget`      | `25ms`        | time the timers of one pass may take together; the rest waits for the next pass                                 |
-| `l2nx.engine.input-budget`         | `10ms`        | time the client input of one pass may take together; the rest goes first in the next pass                       |
-| `l2nx.engine.blocked-pass-warning` | `2s`          | a longer pass gets the loop thread's stack logged, once per multiple                                            |
-| `l2nx.engine.blocked-pass-exit`    | not set (off) | a pass running longer exits the server so its supervisor restarts it; set it longer than `blocked-pass-warning` |
 
 Durations are whole milliseconds, at least `1ms`; counts are positive. A wrong value stops the server at startup.
 Stopping the loops is bounded by the standard `spring.lifecycle.timeout-per-shutdown-phase` (30 seconds by default).
 
-The periodic systems of the world loop take their cadences from their own keys:
+The periodic systems of the world loop take their cadences from [`l2nx.ai`](/core/settings/#l2nxai) and [`l2nx.movement`](/core/settings/#l2nxmovement).
 
-| Key                            | Default | Meaning                                                  |
-| ------------------------------ | ------- | -------------------------------------------------------- |
-| `l2nx.ai.think-cadence`        | `1s`    | how often each monster thinks; a multiple of `50ms`       |
-| `l2nx.movement.player-cadence` | `50ms`  | position updates of moving players                       |
-| `l2nx.movement.npc-cadence`    | `100ms` | position updates of every other moving creature          |
-
-What clients see of a creature's state is throttled: a first change goes out at once, further ones wait and go as one.
-
-| Key                                    | Default | Meaning                                                                          |
-| -------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `l2nx.replication.interval`            | `50ms`  | shortest time between two updates of HP, own stats or effect icons of a creature |
-| `l2nx.replication.movement-interval`   | `100ms` | the same for the movement and the target of a player and the movement of its summon, as others see them |
-| `l2nx.replication.appearance-interval` | `100ms` | the same for how others see it, the largest packet                               |
-| `l2nx.replication.pass-budget`         | `10ms`  | time one pass may spend on these updates; the rest waits for the next pass       |
+What clients see of a creature's state is throttled: a first change goes out at once, further ones wait and go as one
+([`l2nx.replication`](/core/settings/#l2nxreplication)).
 
 In a crowd a client is not told everything about everybody. Once more players see a character than `near-viewers`, only
 the nearest see each of its hits, casts and turns and a change of its equipment or speed at once. The others see it walk,
 take the combat stance, die and get up, and get its new looks when they come near. Whoever has selected the character,
-is in its party or is under its attack sees all of it from any distance, and so do game masters.
-
-| Key                                   | Default | Meaning                                                                                                    |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `l2nx.replication.crowd.near-viewers` | `400`   | how many of the nearest see everything; a number above the players online switches the crowd rules off     |
-| `l2nx.replication.crowd.near-refresh` | `2s`    | how often the nearest are chosen again                                                                     |
+is in its party or is under its attack sees all of it from any distance, and so do game masters. The number and how often the
+nearest are chosen again are [`l2nx.replication.crowd`](/core/settings/#l2nxreplicationcrowd).
 
 Whoever comes to a place with more than 100 players sees the nearest at once and the others within seconds, nearest first, so
-that a mass teleport neither stops the server nor floods the clients.
+that a mass teleport neither stops the server nor floods the clients ([`l2nx.replication.view`](/core/settings/#l2nxreplicationview)).
 
-| Key                                  | Default | Meaning                                                                                                             |
-| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `l2nx.replication.view.fill-rate`    | `36MB`  | bytes a second for showing crowds to all clients together; raise it on a line faster than one gigabit, see below    |
-| `l2nx.replication.view.unsent-limit` | `512KB` | a client that has more than this still to take is passed over for a moment; below `l2nx.network.outbound-limit` |
-
-How long a crowd takes to appear when everybody arrives at once is set by this rate: characters shown × about 500 bytes / `fill-rate`. At 36 MB, a third of a gigabit line:
+How long a crowd takes to appear when everybody arrives at once is set by `fill-rate`: characters shown × about 500 bytes / `fill-rate`. At 36 MB, a third of a gigabit line:
 
 | Players in one place | Each client knows its 400 nearest | Everybody knows everybody |
 | -------------------- | --------------------------------- | ------------------------- |
@@ -364,6 +353,27 @@ executor; its result goes back to the world loop. The standard `spring.task.*` k
 Leave `spring.threads.virtual.enabled` unset: with virtual threads Spring Boot builds a scheduler whose periodic runs
 may overlap, and the key switches every other executor of the server too.
 
+### When the database goes away
+
+The game goes on: whoever plays keeps playing, and nothing is saved until the database answers. Whoever enters is refused,
+at once or after about 10 seconds. The log says `The database does not answer` once, and `The database answers again after … s`
+when it is back. The server asks every 5 seconds, and each character is then saved at the end of its own 30 seconds, so
+everything is stored within about 35 seconds.
+
+**There is no limit to this.** A server that crashes meanwhile loses everything since its last save, not only the last 30
+seconds. Watch `l2nx_persistence_unsaved_age_seconds`, the age of the oldest change that is not saved: with a healthy
+database it stays below a minute.
+
+### Where the database stands
+
+Keep the database in the same data center as the game server, less than 1 ms away. A save takes several round trips, so the way
+there counts more than the disk. By calculation from a measurement with 10 connections, a database 5 ms away stores what about
+7,800 players change; with more of them the saves fall behind for good, and `l2nx_persistence_unsaved_age_seconds` grows.
+
+Every save waits until the disk of the database has it, so give the database a disk with a fast `fsync`: up to 5 ms, which
+`pg_test_fsync` shows (the line `fdatasync`, on the disk of the data). From about 14 ms on, the saves of 10,000 players fall
+behind. Both numbers are calculated, not measured.
+
 ## Health and metrics
 
 Each server runs a small HTTP server that serves Spring Boot Actuator and nothing else. It listens on `127.0.0.1`:
@@ -394,8 +404,8 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"configuredLevel":"DEBU
 ```
 
 Metrics are the standard Spring Boot ones (JVM, process, system, log events, `hikaricp.*`, `tomcat.*`, `executor.*`
-for the thread pools), tagged with `application`, plus `l2nx.network.*` (connections, bytes, drops, closes by reason, `l2nx.network.outbound.handoffs`: outbound drains handed to an event loop, per loop; `l2nx.network.outbound.flushes`: sends to a socket; `l2nx.network.view.events` and `l2nx.network.view.deliveries`: what the game shows its clients by kind, how often it was written and to how many clients it went),
-`grpc.server.*` / `grpc.client.*` for the GS-link, `l2nx.players.online`, `l2nx.items.live`, `l2nx.session.backlogs` (times the server stopped reading a client because it was behind), `l2nx.session.queue.depth` (items in a
+for the thread pools; `name=l2nx-path-search` are the two that look for ways around obstacles, `executor.queued` the clicks that wait there, 256 at most), tagged with `application`, plus `l2nx.network.*` (connections, bytes, drops, closes by reason, `l2nx.network.outbound.handoffs`: outbound drains handed to an event loop, per loop; `l2nx.network.outbound.flushes`: sends to a socket; `l2nx.network.view.events` and `l2nx.network.view.deliveries`: what the game shows its clients by kind, how often it was written and to how many clients it went),
+`grpc.server.*` / `grpc.client.*` for the GS-link, `l2nx.players.online`, `l2nx.items.live`, `l2nx.items.ground` (things on the ground, `from` a `player` or a `monster`), `l2nx.session.backlogs` (times the server stopped reading a client because it was behind), `l2nx.session.queue.depth` (items in a
 client's input queue after each packet it sends, one histogram across all clients for p99 and maximum) and, on the game server, the `l2nx.engine.*` loop metrics (pass time and phases, passes over
 budget, `l2nx.engine.pass.running` (seconds the running pass has taken so far, 0 between passes, so a blocked pass shows before it ends), inbox depth, timers, failures, calls from a thread that does not own the loop) and `l2nx.legacy.packet` (run time per client
 packet), `l2nx.session.input` (time of a client input from its arrival in the queue to the end of its handling, by input class) and `l2nx.value.transaction` (run time of value transactions such as a mail send or receive, tagged `type` and
@@ -423,14 +433,14 @@ Files roll daily and at 100 MB and are compressed; compressed files older than 3
 configuration, set the standard `logging.config`. For JSON on the console set `logging.structured.format.console` to
 `ecs`, `logstash` or `gelf`.
 
-`gmaudit.log` gets one line per Game Master action when `GMAudit = True` in `config/General.ini`:
+`gmaudit.log` gets one line per Game Master action when `l2nx.audit.game-masters` is `true`:
 `[21 Dec 20:15:04] Name [object id]>command>target>parameters`, without the last field when the action has no
 parameters. Punishments given from the punishment menu, instance zone commands and items a Game Master drops are logged
 whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
 `log/GMAudit/`; those files are left as they are.
 
 `gmvalues.log` records the commands of a Game Master that give or take values: items, adena, experience, levels,
-points, skills, a rank, an access level, a clan or a residence. It does not depend on `GMAudit`. The fields are separated by a tab:
+points, skills, a rank, an access level, a clan or a residence. It does not depend on `l2nx.audit.game-masters`. The fields are separated by a tab:
 
 - who: `Name [object id]`;
 - whom it changes: `Name [object id]`, or `-` when the line is not about one player;
@@ -453,7 +463,7 @@ What this log does not see:
 - castles and halls: how much each member of the former clan and each bidder of an auctioned hall loses or gets back;
 - `//pledge dismiss`: which items lie in the warehouse beside the adena, only how many stacks.
 
-Punishments are in `gmaudit.log` whatever `GMAudit` says: those of the menu with their kind, and the chat bans of a
+Punishments are in `gmaudit.log` whatever `l2nx.audit.game-masters` says: those of the menu with their kind, and the chat bans of a
 moderator.
 
 Each log file and the console have a queue of their own, written out in the background: 16,384 lines, for `item.log`
@@ -465,7 +475,8 @@ their queue full are lost. The server then warns with their number, and the metr
 ## Processors
 
 The world of the game server runs on one thread, and everybody in the game waits when that thread waits. It needs a
-processor of its own at any moment:
+processor of its own at any moment. Give the game server three processor cores of its own; a login server beside it takes half of the
+cores for password hashes, at most four:
 
 - **Do not share the machine with programs that take all processors:** builds, backups that compress, a second game
   server, a database under load. In a test with 500 players beside a program that kept every processor busy, the world
@@ -532,6 +543,10 @@ million items of theirs in the database took 95 MB. The table is for 300 items p
 | 2,500          | 1.9 GB                    | 6g           | 9 GB        | calculated, all of them in one place                   |
 | 5,000          | 2.7 GB                    | 7g           | 10 GB       | calculated, 2,500 of them in one place                 |
 | 10,000         | 4.4 GB                    | 8g           | 11 GB       | calculated, 2,500 of them in one place                 |
+
+**Things on the ground** that players dropped take 0.8 KB of the heap each: 80 MB for 100,000, 800 MB for a million (measured), so
+raise `-Xmx` by that much when `l2nx.items.ground` nears a million. They also lengthen the
+start: 100,000 by up to 2 s, a million by 17 to 30 s, as the machine is.
 
 With **1,000 items** per player each 1,000 players online need 0.4 GB more: 1.7 GB in use for 1,000 players (measured), so
 `-Xmx4g`, and 8.7 GB for 10,000 (calculated), so `-Xmx14g`.
@@ -686,14 +701,19 @@ the details.
 settings, a restart is needed for `DatapackRoot`, `config/ipconfig.xml`, `config/hexid.txt` and whatever the server uses
 only as it starts, such as its port.
 
-**The start is more lenient than a reload**: most bad files and values it skips with a `WARN` in the log and goes on. A
-yes/no setting takes `True` or `False`, in any case and with spaces around it; anything else, such as `yes` or `1`, gives
-its default.
+**A mistake in an XML file stops the start**, under `data` and `config` alike, your own files in the `custom` folders
+included. The error in the log names the file and what is wrong: the line that is no XML or that the schema of the file
+does not allow, an item, skill or NPC that does not exist, a number that is missing or cannot be, or an id that is there
+twice, with both files. Every file has to name its schema, as those that come with the server do.
 
-Some mistakes stop the start, with an error in the log: a word inside some lists of numbers, zero for a period that must
-be positive, and access files that give no rights. When `config/AccessLevels.xml` or `config/AdminCommands.xml` is
-missing, broken or empty, there would be no game master at all, so the server does not come up; the error names both
-files.
+**Your own items, skills, NPCs, exchanges and shops** go into the `custom` folder beside those of the server:
+`data/stats/items/custom`, `data/stats/skills/custom`, `data/stats/npcs/custom`, `data/multisell/custom` and
+`data/buylists/custom`. One with an id the server has takes the place of it as a whole, and the log names the id and both
+files. The same id twice among your own files stops the start.
+
+**In the `.ini` files the start is more lenient than a reload**: most bad values it skips with a `WARN` in the log and
+goes on. A yes/no setting takes `True` or `False`, in any case and with spaces around it; anything else, such as `yes` or
+`1`, gives its default. A word inside some lists of numbers and zero for a period that must be positive stop the start.
 
 Without `config/ipconfig.xml` the game server asks `checkip.amazonaws.com` for its external address as it starts. When no
 answer comes within a few seconds it starts with `127.0.0.1`, so nobody from outside can enter, and the log has a `WARN`.

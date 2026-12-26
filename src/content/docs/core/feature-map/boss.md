@@ -22,7 +22,7 @@ Sub-features: spawn list · status and respawn persistence · HP/MP save · mini
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/RaidBossSpawnManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/RaidBoss.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/enums/npc/RaidBossStatus.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/raidboss/RaidBossSpawnManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/RaidBoss.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/enums/npc/RaidBossStatus.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/RaidBossSpawnManager.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/RaidBoss.java`, `mobius-il:dist/db_installer/sql/game/raidboss_spawnlist.sql`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/DatabaseSpawnManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/RaidBoss.java`, `mobius-ess:dist/game/data/spawns/RaidbossSpawns.xml`, `mobius-ess:dist/db_installer/sql/game/npc_respawns.sql`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/instance/RaidBoss.java`
@@ -56,7 +56,7 @@ Sub-features: status and respawn persistence · boss zones and entry · scripted
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/GrandBossManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/GrandBoss.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/BossZone.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/GrandBossConfig.java`, `nx-l2:chronicles/high-five/datapack/config/GrandBoss.ini`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/bosses/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/raidboss/GrandBossManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/GrandBoss.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/BossZone.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/raidboss/RaidBossSettings.java` (`l2nx.raid-boss`), `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/bosses/`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/GrandBossManager.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/zone/type/BossZone.java`, `mobius-il:dist/game/data/scripts/ai/bosses`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/GrandBossManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/config/GrandBossConfig.java`, `mobius-ess:dist/game/data/scripts/ai/bosses`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/instance/GrandBoss.java`
@@ -88,7 +88,7 @@ Sub-features: points per kill · ranking list · boss record request.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/RaidBossPointsManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/raidboss/command/ShowRaidPointsHandler.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/raidboss/RaidBossPointsManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/raidboss/command/ShowRaidPointsHandler.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/RaidBossPointsManager.java`
 - `acis:aCis_gameserver/java/net/sf/l2j/gameserver/network/clientpackets/RequestGetBossRecord.java`
 
@@ -114,12 +114,12 @@ Sub-features: respawn announce · death announce · drop announce (Essence data-
 | Chronicle | Present | Builds (evidence)                                    | Difference                                                                     |
 | --------- | ------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Interlude | differs | mobius-il (custom backport); not in aCis / L2jFrozen | config-driven custom only                                                      |
-| High Five | yes     | nx-l2 (`BossAnnouncements.ini`)                      | baseline: `BossAnnouncementsConfig` read in `Creature`                         |
+| High Five | yes     | nx-l2 (`l2nx.raid-boss`)                             | baseline: `RaidBossSettings` read in `Creature`                                |
 | Essence   | yes     | mobius-ess                                           | custom config plus `RaidDropAnnounceData.xml` and `EX_RAID_DROP_ITEM_ANNOUNCE` |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/BossAnnouncementsConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Creature.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/BossAnnouncements.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/raidboss/RaidBossSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Creature.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/BossAnnouncementsConfig.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/BossAnnouncementsConfig.java`, `mobius-ess:java/org/l2jmobius/gameserver/data/xml/RaidDropAnnounceData.java`, `mobius-ess:dist/game/data/RaidDropAnnounceData.xml`
 

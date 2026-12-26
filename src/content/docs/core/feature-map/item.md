@@ -72,7 +72,7 @@ Packets
 
 Mask bits: Interlude — `InventoryUpdate.change` in `InventoryUpdate`: `ADD` 0x01, `MODIFY` 0x02, `REMOVE` 0x03. High Five — `InventoryUpdate.change` in `InventoryUpdate`: `ADD` 0x01, `MODIFY` 0x02, `REMOVE` 0x03. Essence — `InventoryUpdate.change` in `InventoryUpdate`: `ADD` 0x01, `MODIFY` 0x02, `REMOVE` 0x03; `UserInfoType` in `UserInfo`: `INVENTORY_LIMIT` 0x15.
 
-Notes: warehouse sorting is a Mobius custom (`WarehouseSorting.ini` in `nx-l2:chronicles/high-five/datapack/config/Custom/`, `WarehouseSortingConfig` in IL).
+Notes: warehouse sorting is a Mobius custom (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/WarehouseSettings.java`, `WarehouseSortingConfig` in IL).
 
 Known fixes: `l2j-server@db059281` (2007-09-19, exploit-dupe) — - Fixed an item dupe exploit on transfers (
 
@@ -177,7 +177,7 @@ Packets
 | High Five | `UseItem` `19`                                                                                                     | `SystemMessage` `62`, `InventoryUpdate` `21`                                                                                                    |
 | Essence   | `UseItem` `19`, `ExRequestItemAutoPeel` `D0:0245`, `ExReadyItemAutoPeel` `D0:0244`, `ExStopItemAutoPeel` `D0:0246` | `SystemMessage` `62`, `InventoryUpdate` `21`, `ExResultItemAutoPeel` `FE:0304`, `ExReadyItemAutoPeel` `FE:0303`, `ExStopItemAutoPeel` `FE:0305` |
 
-Notes: `Config RateExtractable` scales counts.
+Notes: a rate scales the counts, in nx-l2 `l2nx.rates.extractable`.
 
 Known fixes: `l2j-server@3cc98d3a` (2007-10-02, crash-npe) — debugging npe in extractableitems; `l2j-server-dp@aadd2439` (2009-06-26, other) — extractable items fix
 

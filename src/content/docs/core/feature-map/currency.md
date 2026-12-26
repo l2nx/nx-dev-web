@@ -17,12 +17,12 @@ when the wallet exceeds a limit. Sub-features: wallet limit · banking (adena �
 | Chronicle | Present | Builds (evidence)                                    | Difference                                                                                                  |
 | --------- | ------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen (`BankingCmd`), mobius-c6 | `MaxAdena = 2000000000` and `Inventory.MAX_ADENA` is an `int`; item counts are `int` in the Interlude model |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity                 | baseline: `MAX_ADENA` is a `long`; nx-l2 default `MaxAdena = 3000000000000000`                              |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity                 | baseline: `MAX_ADENA` is a `long`; nx-l2 `l2nx.item.max-adena`, 99900000000 by default                      |
 | Essence   | yes     | mobius-ess                                           | `long`, default `MaxAdena = 9999999999999`                                                                  |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (`MAX_ADENA`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/BankingConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Banking.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/BankingAutoConvert.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Banking.ini`, `nx-l2:chronicles/high-five/datapack/config/Player.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (`MAX_ADENA`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/BankingConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Banking.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/BankingAutoConvert.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Banking.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/ItemSettings.java` (`l2nx.item.max-adena`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/Banking.java`, `mobius-il:dist/game/data/scripts/custom/BankingAutoConvert.java`, `mobius-il:dist/game/config/Custom/Banking.ini`
 - the same files under `J:` / `DS:` / `DC:`
 
@@ -86,7 +86,7 @@ Sub-features: accrual (timer / kill) · cap · double chance · low-exp kill rew
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/PcCafePointsManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PremiumSystemConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminPcCafePoints.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/PremiumSystem.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/PcCafePointsManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PcCafeSettings.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminPcCafePoints.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/PcCafePointsManager.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/admin/AdminPcCafePoints.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/PcCafePointsManager.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/AddPcCafePoints.java`
 
@@ -98,7 +98,7 @@ Packets
 | High Five | `RequestPCCafeCouponUse` `D0:19`                                        | `ExPCCafePointInfo` `FE:32`, `ShowPCCafeCouponShowUI` `FE:44` |
 | Essence   | `RequestPCCafeCouponUse` `D0:19`, `ExPCCafeRequestOpenWindowWithoutNPC` | `ExPCCafePointInfo` `FE:32`, `ShowPCCafeCouponShowUI` `FE:45` |
 
-Notes: config lives in `PremiumSystem.ini` next to the premium account keys.
+Notes: the settings of nx-l2 are `l2nx.pc-cafe`; Mobius keeps them in `PremiumSystem.ini` next to the premium account keys.
 
 ### currency.l-coin — L-Coin
 

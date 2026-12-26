@@ -82,12 +82,12 @@ Sub-features: weapon penalty · armor penalty · expertise level from skill · p
 | Chronicle | Present | Builds (evidence)          | Difference                                                                                                          |
 | --------- | ------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen | `ExpertisePenalty` config; refresh on equip                                                                         |
-| High Five | yes     | nx-l2, l2j-server, sunrise | `Player.refreshExpertisePenalty()`; `PlayerConfig.EXPERTISE_PENALTY`                                                |
+| High Five | yes     | nx-l2, l2j-server, sunrise | `Player.refreshExpertisePenalty()`; `l2nx.grade-penalty.enabled`                                                     |
 | Essence   | no      | mobius-ess                 | no expertise-penalty code in `Player` / `Inventory`; grade checks only in `CreatureStat` for skill level difference |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java` (`refreshExpertisePenalty`, ~l.2121), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (calls at ~l.985, 1009), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/PlayerConfig.java` (`ExpertisePenalty`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java` (`refreshExpertisePenalty`, ~l.2121), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (calls at ~l.985, 1009), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/penalty/GradePenaltySettings.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/Player.java`; aCis: `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/Player.java`, `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/actor/status/PlayerStatus.java`; L2jFrozen: `l2jfrozen:gameserver/head-src/com/l2jfrozen/gameserver/model/actor/instance/L2PcInstance.java`
 - grade constants only (`mobius-ess:java/org/l2jmobius/gameserver/entity/item/type/CrystalType.java`)
 
@@ -349,7 +349,7 @@ Sub-features: official shape shifting (Ess) · Transmog NPC (Mobius custom) · a
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Transmog/Transmog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/TransmogConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/appearance/PlayerAppearance.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Transmog.ini`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Transmog/Transmog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/TransmogSettings.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/appearance/PlayerAppearance.java`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`
 - `mobius-il:dist/game/data/scripts/custom/Transmog/Transmog.java`, `mobius-il:dist/game/config/Custom/Transmog.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/appearance/RequestShapeShiftingItem.java`, `mobius-ess:java/org/l2jmobius/gameserver/data/xml/AppearanceItemData.java`, `mobius-ess:dist/game/data/AppearanceStones.xml`, `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/ItemAppearanceTaskManager.java`
 

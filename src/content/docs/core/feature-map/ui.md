@@ -165,11 +165,11 @@ Sub-features: player language command · NPC-name localisation · NpcString loca
 | High Five | differs | nx-l2, eternity, sunrise          | `nx-l2`: texts of the server as keys, in ru, en, uk, es |
 | Essence   | differs | mobius-ess (custom)               | adds `ItemNamesLocalisation.xml`            |
 
-`differs` = optional Mobius custom, off by default (`MultilingualSupport.ini`). In `nx-l2` each client protocol has its own list of languages: 557 all four, 267 English.
+`differs` = optional Mobius custom, off by default (`MultilingualSupport.ini`). In `nx-l2` it is on, and each client protocol has its own list of languages, all four by default.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/MultilingualSupportConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/MultilingualSupport.ini`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Lang.java`, `nx-l2:chronicles/high-five/datapack/data/lang/server_en.properties`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/html/LanguageSettings.java` (`l2nx.languages`), `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Lang.java`, `nx-l2:chronicles/high-five/datapack/data/lang/server_en.properties`
 - `mobius-ess:dist/game/data/lang/el/ItemNamesLocalisation.xml`
 
 Packets
@@ -197,7 +197,7 @@ Sub-features: online command · server time · screen welcome message · online 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Online.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/{OnlineInfo.ini,ScreenWelcomeMessage.ini,ServerTime.ini}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/BreakAdvice.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Online.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/{chat/PlayerCommandSettings,message/WelcomeSettings}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/BreakAdvice.java`
 - `mobius-il:dist/game/config/Custom/ServerTime.ini`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WarnUserTakeBreakTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/WarnUserTakeBreakTask.java`
 - `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/question/Questions.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/question/command/AnswerQuestionHandler.java`

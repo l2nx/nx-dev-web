@@ -729,7 +729,7 @@ Sub-features: sit/stand · walk/run · social actions · action list.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/UseActionHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/SitDownTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/StandUpTask.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/UseActionHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Postures.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestSocialAction.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/SitDownTask.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/StandUpTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/ActionData.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/SocialAction.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/RunWalk.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/SitStand.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/SitDownTask.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/StandUpTask.java`
 
@@ -835,4 +835,4 @@ Packets
 | High Five | —               | `ExBirthdayPopup` `FE:8F` (defined, send commented out in `EnterWorld`) |
 | Essence   | —               | `ExBirthdayPopup` `FE:90` (defined, never sent)                         |
 
-Notes: config keys `AltBirthdayGift`, `AltBirthdayMailSubject`, `AltBirthdayMailText` exist in both `General.ini` files; defaults differ (gift item 22187 in HF, 72078 in Essence).
+Notes: `AltBirthdayGift`, `AltBirthdayMailSubject`, `AltBirthdayMailText` of `General.ini` in Essence are `l2nx.birthday` in nx-l2; defaults differ (gift item 22187 in HF, 72078 in Essence).

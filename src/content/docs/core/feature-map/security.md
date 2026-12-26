@@ -23,7 +23,7 @@ Sub-features: per-action interval · log flooding · punishment type/limit/time.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/{FloodProtectors.java,PacketLimit.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/FloodProtectorConfig.java`, `nx-l2:chronicles/high-five/datapack/config/FloodProtector.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/{FloodProtectors.java,PacketLimit.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/FloodProtectionSettings.java` (`l2nx.flood-protection`)
 - `mobius-il:java/org/l2jmobius/gameserver/util/FloodProtectors.java`, `mobius-il:dist/game/config/FloodProtector.ini`
 
 Packets
@@ -108,11 +108,11 @@ Sub-features: players per IP · Olympiad per IP · event per IP · offline play 
 | High Five | differs | nx-l2 (custom), l2j-server, eternity | baseline   |
 | Essence   | differs | mobius-ess (custom)                  | —          |
 
-`differs` = Mobius custom, off by default (`DualboxCheckMaxPlayersPerIP = 0`).
+`differs` = Mobius custom, off by default; in nx-l2 `l2nx.players-per-address.in-game`, 0 for no limit.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/DualboxCheckConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/DualboxCheck.ini`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/AntiFeedManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/SelectCharacterHandler.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/PlayersPerAddressSettings.java` (`l2nx.players-per-address`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/AntiFeedManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/SelectCharacterHandler.java`
 - `mobius-il:dist/game/config/Custom/DualboxCheck.ini`
 
 Packets
@@ -173,7 +173,7 @@ Sub-features: kill-counter trigger · validation time · attempts · punishment 
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CaptchaManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/captcha/{Captcha.java,ImageData.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/CaptchaConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Captcha.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/CaptchaManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/captcha/{Captcha.java,ImageData.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/punishment/CaptchaSettings.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/captcha/RequestCaptchaAnswer.java`, `mobius-ess:java/org/l2jmobius/gameserver/mechanics/captcha/CaptchaGenerator.java`
 
 Packets
