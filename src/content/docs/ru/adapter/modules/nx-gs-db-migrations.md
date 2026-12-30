@@ -14,8 +14,8 @@ Changelog, который создаёт и развивает таблицы, �
 app.l2nx:nx-gs-db-migrations
 ```
 
-Java 8. Тег релиза `db-migrations/vX.Y.Z`. Версии — на
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/nx-gs-db-migrations/).
+Java 8. Тег релиза `db-migrations/vX.Y.Z`. Версии — в
+[changelog](/ru/adapter/changelog/).
 
 ## Когда нужен хосту
 

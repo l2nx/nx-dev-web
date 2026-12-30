@@ -11,8 +11,8 @@ Steps 1–3 are for the host developer who builds the game server. If your build
 ## 1. Add the dependencies
 
 All modules are in the `maven-oss` repository under the group `app.l2nx`. Reading needs no login. Other dependencies
-stay on Maven Central. Each module has its own version: take the latest one from
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/) or the [changelog](/adapter/changelog/) and put it in place of `X.Y.Z`. The repository keeps the
+stay on Maven Central. Each module has its own version: take the latest one from the
+[changelog](/adapter/changelog/) and put it in place of `X.Y.Z`. The repository keeps the
 10 latest releases of each module.
 
 A game server needs the core, the schema migrator and Liquibase 5. Sync modules are added as needed (see
@@ -147,8 +147,11 @@ NxAdapter adapter = NxAdapter.start();
 - `start()` returns immediately: all work runs on daemon threads, and the call never throws into the server. Problems
   are reported through the log and the adapter state.
 - Register the host executor before `start()`; without it, a command handler that needs the game side fails.
-- On JVM shutdown the adapter stops itself through a shutdown hook. A server that halts the JVM on its own calls
-  `adapter.shutdown()` first, so queued events are delivered.
+- On JVM shutdown the adapter stops itself through a shutdown hook. `Runtime.halt()` skips the hooks: call
+  `adapter.shutdown()` before it, so queued events are delivered.
+- A server that saves and disconnects players in its own shutdown hook calls `NxAdapter.hostControlsShutdown()` right
+  after registering that hook, and `adapter.shutdown()` in the hook once the players are gone. JVM hooks run in parallel:
+  without the first call the adapter closes at once, and the events of those last seconds are lost.
 - If the server reads the adapter's `l2nx_*` tables during its own boot before `start()`, it calls
   `NxAdapter.migrateSchema()` first.
 

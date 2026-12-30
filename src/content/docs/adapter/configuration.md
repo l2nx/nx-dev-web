@@ -43,8 +43,9 @@ Rules for values:
 
 ### Kafka producer
 
-The adapter publishes through a Kafka producer whose connection and security settings come from the platform. These
-three settings can be tuned:
+The adapter publishes through a Kafka producer whose connection and security settings come from the platform. While
+Kafka is unreachable, a record waits for it in memory for up to 10 minutes, within a buffer of 32 MB. These three settings
+can be tuned:
 
 | Key                                    | Type   | Default | Required | Meaning                                                                                                                                                       |
 | -------------------------------------- | ------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

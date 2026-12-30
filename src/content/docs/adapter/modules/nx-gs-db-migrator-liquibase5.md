@@ -14,8 +14,8 @@ calls it once at start, before any module runs, so no module sees a missing or o
 app.l2nx:nx-gs-db-migrator-liquibase5
 ```
 
-**Java 17.** Release tag `db-migrator-liquibase5/vX.Y.Z`. Versions on
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/nx-gs-db-migrator-liquibase5/).
+**Java 17.** Release tag `db-migrator-liquibase5/vX.Y.Z`. Versions are in the
+[changelog](/adapter/changelog/).
 
 ## When the host needs it
 

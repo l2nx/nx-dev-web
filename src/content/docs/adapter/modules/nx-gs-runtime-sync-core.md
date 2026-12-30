@@ -15,8 +15,8 @@ and publishes only the changes.
 app.l2nx:nx-gs-runtime-sync-core
 ```
 
-Java 8. Release tag `runtime-sync/vX.Y.Z`. Versions on
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/nx-gs-runtime-sync-core/).
+Java 8. Release tag `runtime-sync/vX.Y.Z`. Versions are in the
+[changelog](/adapter/changelog/).
 
 ## When the host needs it
 

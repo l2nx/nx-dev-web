@@ -14,8 +14,8 @@ Runtime адаптера и точка входа для хоста. Подкл�
 app.l2nx:nx-gs-adapter-core
 ```
 
-Java 8. Тег релиза `core/vX.Y.Z`. Версии — на
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/nx-gs-adapter-core/).
+Java 8. Тег релиза `core/vX.Y.Z`. Версии — в
+[changelog](/ru/adapter/changelog/).
 
 ## Когда нужен хосту
 
@@ -54,6 +54,7 @@ Java 8. Тег релиза `core/vX.Y.Z`. Версии — на
 | `appRules()`              | Актуальные настройки приложения как `NxAppRules`. Первый вызов загружает файл; доступен до `start()`.       |
 | `migrateSchema()`         | Мигрирует таблицы `l2nx_*` заранее — для хоста, который читает их до `start()`. Выполняется один раз.       |
 | `runtimeSync()`           | Шлюз старта runtime-синхронизации. Хост вызывает на нём `hostStarted()`, иначе тиков не будет.              |
+| `hostControlsShutdown()`  | `shutdown()` вызовет hook самого хоста, события уходят до этого. Вызывать после регистрации hook.           |
 | `shutdown()`              | Останавливает адаптер и доставляет события из очереди. Его же вызывает JVM shutdown hook адаптера.          |
 
 Порядок загрузки — в [быстром старте](/ru/adapter/quick-start/).

@@ -15,8 +15,8 @@ sidebar:
 app.l2nx:nx-gs-db-migrator-liquibase5
 ```
 
-**Java 17.** Тег релиза `db-migrator-liquibase5/vX.Y.Z`. Версии — на
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/nx-gs-db-migrator-liquibase5/).
+**Java 17.** Тег релиза `db-migrator-liquibase5/vX.Y.Z`. Версии — в
+[changelog](/ru/adapter/changelog/).
 
 ## Когда нужен хосту
 

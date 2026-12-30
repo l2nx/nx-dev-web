@@ -17,8 +17,8 @@ so the catalog matches the game.
 app.l2nx:nx-gs-gd-sync-core
 ```
 
-Java 8. Release tag `gd-sync/vX.Y.Z`. Versions on
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/nx-gs-gd-sync-core/).
+Java 8. Release tag `gd-sync/vX.Y.Z`. Versions are in the
+[changelog](/adapter/changelog/).
 
 ## When the host needs it
 

@@ -14,8 +14,8 @@ sidebar:
 app.l2nx:nx-gs-commons
 ```
 
-Java 8. Тег релиза `commons/vX.Y.Z`. Версии — на
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/nx-gs-commons/).
+Java 8. Тег релиза `commons/vX.Y.Z`. Версии — в
+[changelog](/ru/adapter/changelog/).
 
 ## Когда нужен хосту
 

@@ -14,8 +14,8 @@ discovers the other modules on the classpath and runs them.
 app.l2nx:nx-gs-adapter-core
 ```
 
-Java 8. Release tag `core/vX.Y.Z`. Versions on
-[maven-oss](https://artifacts.l2nx.online/service/rest/repository/browse/maven-oss/app/l2nx/nx-gs-adapter-core/).
+Java 8. Release tag `core/vX.Y.Z`. Versions are in the
+[changelog](/adapter/changelog/).
 
 ## When the host needs it
 
@@ -55,6 +55,7 @@ The host talks to the adapter through `app.l2nx.gs.adapter.core.NxAdapter`:
 | `appRules()`              | Live app settings as `NxAppRules`. Loads the file on the first call; usable before `start()`.           |
 | `migrateSchema()`         | Migrates the `l2nx_*` tables early, for a host that reads them before `start()`. Runs once.             |
 | `runtimeSync()`           | The runtime sync start gate. The host calls `hostStarted()` on it, or runtime sync never ticks.         |
+| `hostControlsShutdown()`  | The host's own shutdown hook calls `shutdown()`: events flow until then. Call after registering it.     |
 | `shutdown()`              | Stops the adapter and delivers queued events. The adapter's JVM shutdown hook calls it too.             |
 
 See the [quick start](/adapter/quick-start/) for the boot sequence.
