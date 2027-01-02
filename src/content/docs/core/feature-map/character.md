@@ -24,7 +24,7 @@ starting title · race ban (custom) · name-availability pre-check (Ess).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/CreateCharacterHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialEquipmentData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/StartingTitleConfig.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/character/command/CreateCharacterHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialEquipmentData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/InitialShortcutData.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/CharacterCreate.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/CharacterCreate.java` (race/class locks ~:193–325), `mobius-ess:java/org/l2jmobius/gameserver/config/custom/AllowedPlayerRacesConfig.java`
 
@@ -37,7 +37,7 @@ Packets
 | Essence   | `NewCharacter` `13`, `CharacterCreate` `0C`, `RequestCharacterNameCreatable` `D0:AA` | `NewCharacterSuccess` `0D`, `CharCreateOk` `0F`, `CharCreateFail` `10`, `CharSelectionInfo` `09`, `ExIsCharNameCreatable` `FE:010C` |
 
 Notes: `InitialEquipmentData` is identical in all three Mobius trees; the difference is race/class rules and data.
-Starting location / title / allowed races are Mobius customs present in all three.
+Starting location / title / allowed races are Mobius customs present in all three. nx-l2 dropped the starting title.
 
 Known fixes: `l2j-server@fc23f7b5` (2009-04-21, exploit-dupe) — Exploit fix (different characters with same name); `l2j-server@e839c613` (2006-11-01, crash-npe) — Fix for server crash when injecting invalid classID on character create; `mobius@deaefac8` (2018-04-05, crash-npe) — Fixed character creation hang the client.
 
@@ -263,7 +263,7 @@ exp-gain toggle (custom).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ExperienceData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ExperienceLossData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/DelevelManagerConfig.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/experience.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ExperienceData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/ExperienceLossData.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/experience.xml`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/ExperienceData.java`, `mobius-il:dist/game/data/scripts/custom/DelevelManager/DelevelManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/xml/ExperienceData.java`, `mobius-ess:dist/game/data/stats/players/experience.xml`
 
@@ -276,7 +276,7 @@ Packets
 | Essence   | —               | `UserInfo` `32` bit `CURRENT_HPMPCP_EXP_SP` |
 
 Notes: `ExperienceLossData` and the `DelevelManager` custom are identical in all three Mobius trees. L2jMaster 2020
-(HF fork) adds a `DeLevelNpc`.
+(HF fork) adds a `DeLevelNpc`. nx-l2 dropped the de-level NPC.
 
 ### character.death-revive — Death and resurrection
 
@@ -416,7 +416,7 @@ Sub-features: noblesse quest · noblesse skills (Blessing etc.) · Noblesse Mast
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/NoblessMaster/NoblessMaster.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/NoblesseBless.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/NoblesseBless.java`
 - `mobius-il:dist/game/data/scripts/custom/NoblessMaster/NoblessMaster.java`
 - `mobius-ess:dist/game/data/scripts/custom/NoblessMaster/NoblessMaster.java`
 
@@ -428,7 +428,7 @@ Packets
 | High Five | NPC html / quest | `UserInfo` `32` |
 | Essence   | NPC html / quest | `UserInfo` `32` |
 
-Notes: the `NoblessMaster` custom differs by ≤5 lines across the three Mobius trees.
+Notes: the `NoblessMaster` custom differs by ≤5 lines across the three Mobius trees. nx-l2 dropped it.
 
 ### character.rebirth — Rebirth
 
@@ -440,12 +440,11 @@ Sub-features: level reset · reward per rebirth · rebirth limit · NPC bypass.
 | Chronicle | Present | Builds (evidence)                                                               | Difference |
 | --------- | ------- | ------------------------------------------------------------------------------- | ---------- |
 | Interlude | yes     | mobius-il (custom), mobius-c6, l2jfrozen; forks L2jFrozen Shyla, l2jorion-exvo1 | custom     |
-| High Five | yes     | nx-l2 (custom); fork facabek l2h5java25 (own `RebirthSystem`)                   | custom     |
+| High Five | yes     | fork facabek l2h5java25 (own `RebirthSystem`)                                   | custom     |
 | Essence   | yes     | mobius-ess (custom)                                                             | custom     |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/RebirthManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/RebirthConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/Rebirth.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/RebirthManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/RebirthManager.java`
 
@@ -458,7 +457,7 @@ Packets
 | Essence   | NPC html (`RequestBypassToServer` `23`) | `UserInfo` `32` |
 
 Notes: Mobius `RebirthManager` differs a lot between trees (1009 / 1123 / 1059 lines, ~700 changed lines each) — the
-idea is shared, the code is not. Not a retail mechanic.
+idea is shared, the code is not. Not a retail mechanic. nx-l2 dropped it.
 
 ### character.rename-recolor — Rename, sex change, name and title colour
 
@@ -505,7 +504,7 @@ Sub-features: set own title · clan-given title · title colour custom.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/ChangeTitleHandler.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PvpTitleColorConfig.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/clan/command/ChangeTitleHandler.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveNickName.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestGiveNickName.java`
 
@@ -517,7 +516,7 @@ Packets
 | High Five | `RequestGiveNickName` `0B` | `UserInfo` `32`, `CharInfo` `31`        |
 | Essence   | `RequestGiveNickName` `0B` | `UserInfo` `32`, `ExCharInfo` `FE:0255` |
 
-Notes: —
+Notes: nx-l2 dropped the title colours by PvP count.
 
 Known fixes: `l2j-server@1c130bcf` (2013-09-24, crash-npe) — BETA: `RequestGiveNickName` packet fixes.
 

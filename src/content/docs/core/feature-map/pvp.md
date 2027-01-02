@@ -202,7 +202,7 @@ Sub-features: PvP reward item · PvP/PK announce · title/name color by counters
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/{PvpRewardItemConfig,PvpTitleColorConfig}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpSettings.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/{PvpRewardItem,PvpTitleColor}.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpSettings.java`
 - `mobius-il:java/org/l2jmobius/gameserver/config/custom/PvpRewardItemConfig.java`, `mobius-il:dist/game/config/Custom/PvpTitleColor.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/config/custom/PvpRewardItemConfig.java`
 
@@ -214,7 +214,8 @@ Packets
 | High Five | —               | `UserInfo` `32`/`CharInfo` `31` name/title color       |
 | Essence   | —               | `UserInfo` `32` mask `UserInfoType.COLOR` (bit `0x14`) |
 
-Notes: Mobius custom (`config/Custom`), not an official mechanic.
+Notes: Mobius custom (`config/Custom`), not an official mechanic. nx-l2 dropped the items and the colors, the announcement
+stays.
 
 ### pvp.revenge — Revenge
 
@@ -253,12 +254,11 @@ Sub-features: faction choice NPCs · faction towns · colors · cross-faction Pv
 | Chronicle | Present | Builds (evidence)   | Difference |
 | --------- | ------- | ------------------- | ---------- |
 | Interlude | yes     | mobius-il (custom)  | baseline   |
-| High Five | yes     | nx-l2 (custom)      | same       |
+| High Five | yes     | mobius-hf (custom)  | same       |
 | Essence   | yes     | mobius-ess (custom) | same       |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/FactionSystem/FactionSystem.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/FactionSystemConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/FactionSystem.ini`, `nx-l2:chronicles/high-five/datapack/data/stats/npcs/custom/gve_factions.xml`
 - `mobius-il:dist/game/data/scripts/custom/FactionSystem/FactionSystem.java`
 - `mobius-ess:dist/game/data/scripts/custom/FactionSystem/FactionSystem.java`
 
@@ -270,7 +270,7 @@ Packets
 | High Five | —               | —               |
 | Essence   | —               | —               |
 
-Notes: Mobius custom; no other family root has it.
+Notes: Mobius custom; no other family root has it. nx-l2 dropped it.
 Known fixes: `mobius@2b9c7936` (2019-02-28, other) — Unhardcoded faction guards, fixed aggro and various improvements.
 
 ### pvp.find-pvp — Find PvP
@@ -283,12 +283,11 @@ Sub-features: active PvP detection · teleport · restrictions.
 | Chronicle | Present | Builds (evidence)   | Difference |
 | --------- | ------- | ------------------- | ---------- |
 | Interlude | yes     | mobius-il (custom)  | baseline   |
-| High Five | yes     | nx-l2 (custom)      | same       |
+| High Five | yes     | mobius-hf (custom)  | same       |
 | Essence   | yes     | mobius-ess (custom) | same       |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/FindPvP.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/FindPvpConfig.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/FindPvP.ini`
 - `mobius-il:dist/game/data/scripts/handlers/bypass/npc/FindPvP.java`
 - `mobius-ess:dist/game/data/scripts/handlers/bypass/npc/FindPvP.java`
 
@@ -300,4 +299,4 @@ Packets
 | High Five | — (NPC bypass)  | —               |
 | Essence   | — (NPC bypass)  | —               |
 
-Notes: Mobius custom.
+Notes: Mobius custom. nx-l2 dropped it.
